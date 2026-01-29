@@ -5,6 +5,7 @@ import (
 	"os"
 
 	"root-learning-backend/internal/auth"
+	"root-learning-backend/internal/comments"
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
 	"root-learning-backend/internal/middleware"
@@ -53,6 +54,10 @@ func main() {
 	progressService := progress.NewService(progressRepo)
 	progressHandler := progress.NewHandler(progressService)
 
+	commentRepo := comments.NewRepository()
+	commentService := comments.NewService(commentRepo)
+	commentHandler := comments.NewHandler(commentService)
+
 	// Routes
 	api := r.Group("/api")
 	{
@@ -83,14 +88,26 @@ func main() {
 			{
 				episodesGroup.GET("", episodeHandler.List)
 				episodesGroup.POST("", middleware.AuthMiddleware(), episodeHandler.BulkCreate)
+
+				// Episode specific routes
+				episodeDetailGroup := episodesGroup.Group("/:episodeId")
+				{
+					episodeDetailGroup.PUT("/progress", middleware.AuthMiddleware(), progressHandler.UpdateEpisodeProgress)
+					episodeDetailGroup.GET("/comments", commentHandler.List)
+					episodeDetailGroup.POST("/comments", middleware.AuthMiddleware(), commentHandler.Create)
+				}
 			}
 
-			// Participation + progress
+			// Participation
 			postsGroup.POST("/:id/join", middleware.AuthMiddleware(), progressHandler.JoinPost)
 			postsGroup.POST("/:id/leave", middleware.AuthMiddleware(), progressHandler.LeavePost)
 			postsGroup.GET("/:id/progress", middleware.AuthMiddleware(), progressHandler.GetPostProgress)
-			postsGroup.PUT("/:postId/episodes/:episodeId/progress", middleware.AuthMiddleware(), progressHandler.UpdateEpisodeProgress)
 		}
+
+		// Comment specific routes
+		api.POST("/comments/:commentId/replies", middleware.AuthMiddleware(), commentHandler.CreateReply)
+		api.POST("/comments/:commentId/vote", middleware.AuthMiddleware(), commentHandler.Vote)
+		api.DELETE("/comments/:commentId", middleware.AuthMiddleware(), commentHandler.Delete)
 	}
 
 	// Health check

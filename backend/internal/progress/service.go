@@ -99,6 +99,12 @@ func (s *progressService) GetPostProgress(postID, userID int) (ProgressResponse,
 			myProgress.NotStarted = 0
 		}
 		myProgress.Percent = percent(myProgress.Completed, totalEpisodes)
+
+		statuses, err := s.repo.GetEpisodeStatuses(postID, userID)
+		if err != nil {
+			return ProgressResponse{}, err
+		}
+		myProgress.EpisodeStatuses = statuses
 	}
 
 	return ProgressResponse{

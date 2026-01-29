@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
@@ -40,6 +40,9 @@ const PostDetailPage = () => {
                 setEpisodes(episodesData || []);
                 setIsOwner(postData.owner_user_id === currentUser.id);
                 setProgress(progressData);
+                if (progressData?.me?.episode_statuses) {
+                    setStatusByEpisode(progressData.me.episode_statuses);
+                }
             } catch (err) {
                 setError(err.message);
             } finally {
@@ -265,11 +268,13 @@ const PostDetailPage = () => {
                             <div key={ep.id} className="episode-item">
                                 <div className="episode-idx">{ep.idx}</div>
                                 <div className="episode-info">
-                                    <h4 className="episode-title">{ep.title}</h4>
+                                    <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-title-link">
+                                        <h4 className="episode-title">{ep.title}</h4>
+                                    </Link>
                                     {ep.episode_url && (
-                                        <a href={ep.episode_url} target="_blank" rel="noopener noreferrer" className="episode-link">
-                                            Watch Episode
-                                        </a>
+                                        <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-link">
+                                            Discuss & Watch
+                                        </Link>
                                     )}
                                 </div>
                                 <div className="episode-status-toggle">

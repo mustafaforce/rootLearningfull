@@ -18,6 +18,7 @@ type Repository interface {
 	GetTotalEpisodes(postID int) (int, error)
 	GetParticipantsProgress(postID int) ([]Participant, error)
 	GetMyProgress(postID, userID int) (MyProgress, error)
+	GetEpisodeStatuses(postID, userID int) (map[int]ProgressStatus, error)
 }
 
 type mysqlRepository struct {
@@ -167,4 +168,23 @@ func (r *mysqlRepository) GetMyProgress(postID, userID int) (MyProgress, error) 
 		return MyProgress{}, err
 	}
 	return progress, nil
+}
+func (r *mysqlRepository) GetEpisodeStatuses(postID, userID int) (map[int]ProgressStatus, error) {
+	query := `SELECT episode_id, status FROM episode_progress WHERE post_id = ? AND user_id = ?`
+	rows, err := r.db.Query(query, postID, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	statuses := make(map[int]ProgressStatus)
+	for rows.Next() {
+		var epID int
+		var status ProgressStatus
+		if err := rows.Scan(&epID, &status); err != nil {
+			return nil, err
+		}
+		statuses[epID] = status
+	}
+	return statuses, nil
 }
