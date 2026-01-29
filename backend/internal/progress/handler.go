@@ -60,7 +60,7 @@ func (h *Handler) GetPostProgress(c *gin.Context) {
 }
 
 func (h *Handler) UpdateEpisodeProgress(c *gin.Context) {
-	postID, ok := parseID(c, "postId")
+	postID, ok := parseID(c, "id")
 	if !ok {
 		return
 	}

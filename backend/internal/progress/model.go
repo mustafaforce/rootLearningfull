@@ -34,12 +34,13 @@ type ParticipantProgress struct {
 }
 
 type MyProgress struct {
-	Joined        bool    `json:"joined"`
-	Completed     int     `json:"completed"`
-	InProgress    int     `json:"in_progress"`
-	NotStarted    int     `json:"not_started"`
-	TotalEpisodes int     `json:"total_episodes"`
-	Percent       float64 `json:"percent"`
+	Joined          bool                   `json:"joined"`
+	Completed       int                    `json:"completed"`
+	InProgress      int                    `json:"in_progress"`
+	NotStarted      int                    `json:"not_started"`
+	TotalEpisodes   int                    `json:"total_episodes"`
+	Percent         float64                `json:"percent"`
+	EpisodeStatuses map[int]ProgressStatus `json:"episode_statuses"`
 }
 
 type ProgressResponse struct {

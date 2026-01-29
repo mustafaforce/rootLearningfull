@@ -5,6 +5,7 @@ import SignupPage from './features/auth/pages/SignupPage';
 import HomePage from './features/home/pages/HomePage';
 import CreatePostPage from './features/posts/pages/CreatePostPage';
 import PostDetailPage from './features/posts/pages/PostDetailPage';
+import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 
 const ProtectedRoute = ({ children }) => {
@@ -64,6 +65,14 @@ function App() {
           element={
             <ProtectedRoute>
               <PostDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/posts/:postId/episodes/:episodeId"
+          element={
+            <ProtectedRoute>
+              <EpisodeDetailPage />
             </ProtectedRoute>
           }
         />
