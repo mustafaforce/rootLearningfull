@@ -1,9 +1,29 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api';
 
 const handleResponse = async (response) => {
-    const data = await response.json();
+    if (response.status === 204) {
+        return null;
+    }
+
+    const text = await response.text();
+    let data = null;
+    if (import.meta.env.DEV) {
+        const preview = text ? text.slice(0, 500) : '';
+        // eslint-disable-next-line no-console
+        console.debug(`[API] ${response.status} ${response.url}`, preview);
+    }
+
+    if (text) {
+        try {
+            data = JSON.parse(text);
+        } catch (err) {
+            const snippet = text.slice(0, 200);
+            throw new Error(`Invalid JSON response: ${snippet}`);
+        }
+    }
+
     if (!response.ok) {
-        throw new Error(data.error || 'Something went wrong');
+        throw new Error((data && data.error) || 'Something went wrong');
     }
     return data;
 };
