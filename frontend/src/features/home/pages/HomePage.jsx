@@ -1,37 +1,67 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
+import PostCard from '../../posts/components/PostCard';
+import { api } from '../../../lib/api';
 
 const HomePage = () => {
-    const navigate = useNavigate();
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
+    const [posts, setPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
-        navigate('/login');
-    };
+    useEffect(() => {
+        const fetchPosts = async () => {
+            try {
+                const token = localStorage.getItem('token');
+                const data = await api.get('/posts', token);
+                setPosts(data || []);
+            } catch (err) {
+                setError(err.message);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchPosts();
+    }, []);
 
     return (
-        <div className="container">
-            <div className="card animate-fade-in" style={{ maxWidth: '600px', textAlign: 'center' }}>
-                <div className="header">
-                    <h1 className="title">Welcome, {user.name || 'User'}!</h1>
-                    <p className="subtitle">You have successfully logged in.</p>
+        <Layout>
+            <div className="page-header">
+                <div>
+                    <h1 className="page-title">Discovery Feed</h1>
+                    <p className="page-subtitle">Join an active learning race or start your own.</p>
                 </div>
-
-                <div style={{ margin: '2rem 0', padding: '2rem', background: 'var(--muted)', borderRadius: 'var(--radius)' }}>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--muted-foreground)' }}>
-                        This is your temporary home page.
-                        Your email is: <strong>{user.email || 'N/A'}</strong>
-                    </p>
-                </div>
-
-                <Button onClick={handleLogout}>
-                    Sign out
-                </Button>
+                <Link to="/posts/new">
+                    <Button>+ New Race</Button>
+                </Link>
             </div>
-        </div>
+
+            {loading ? (
+                <div className="grid grid-cols-3">
+                    {[1, 2, 3].map(i => (
+                        <div key={i} className="card animate-pulse" style={{ height: '300px', background: '#f1f5f9' }}></div>
+                    ))}
+                </div>
+            ) : error ? (
+                <div className="error">{error}</div>
+            ) : posts.length === 0 ? (
+                <div className="empty-state" style={{ textAlign: 'center', padding: '5rem', border: '2px dashed var(--border)', borderRadius: 'var(--radius)' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No races found</h3>
+                    <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>Be the first one to start a learning race!</p>
+                    <Link to="/posts/new">
+                        <Button variant="secondary">Create a Post</Button>
+                    </Link>
+                </div>
+            ) : (
+                <div className="grid grid-cols-3">
+                    {posts.map(post => (
+                        <PostCard key={post.id} post={post} />
+                    ))}
+                </div>
+            )}
+        </Layout>
     );
 };
 

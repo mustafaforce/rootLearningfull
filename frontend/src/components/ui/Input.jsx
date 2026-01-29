@@ -1,8 +1,8 @@
 import React from 'react';
 
-const Input = ({ label, id, error, ...props }) => {
+const Input = ({ label, id, error, className = '', style = {}, ...props }) => {
     return (
-        <div className="form-group">
+        <div className={`form-group ${className}`} style={style}>
             {label && <label className="label" htmlFor={id}>{label}</label>}
             <input
                 id={id}
