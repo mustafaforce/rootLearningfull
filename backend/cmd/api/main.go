@@ -9,6 +9,7 @@ import (
 	"root-learning-backend/internal/episodes"
 	"root-learning-backend/internal/middleware"
 	"root-learning-backend/internal/posts"
+	"root-learning-backend/internal/progress"
 	"root-learning-backend/internal/users"
 
 	"github.com/gin-gonic/gin"
@@ -48,6 +49,10 @@ func main() {
 	episodeService := episodes.NewService(episodeRepo)
 	episodeHandler := episodes.NewHandler(episodeService)
 
+	progressRepo := progress.NewRepository()
+	progressService := progress.NewService(progressRepo)
+	progressHandler := progress.NewHandler(progressService)
+
 	// Routes
 	api := r.Group("/api")
 	{
@@ -79,6 +84,12 @@ func main() {
 				episodesGroup.GET("", episodeHandler.List)
 				episodesGroup.POST("", middleware.AuthMiddleware(), episodeHandler.BulkCreate)
 			}
+
+			// Participation + progress
+			postsGroup.POST("/:id/join", middleware.AuthMiddleware(), progressHandler.JoinPost)
+			postsGroup.POST("/:id/leave", middleware.AuthMiddleware(), progressHandler.LeavePost)
+			postsGroup.GET("/:id/progress", middleware.AuthMiddleware(), progressHandler.GetPostProgress)
+			postsGroup.PUT("/:postId/episodes/:episodeId/progress", middleware.AuthMiddleware(), progressHandler.UpdateEpisodeProgress)
 		}
 	}
 

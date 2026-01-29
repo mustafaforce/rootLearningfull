@@ -14,6 +14,10 @@ const PostDetailPage = () => {
     const [error, setError] = useState('');
     const [isOwner, setIsOwner] = useState(false);
     const [showAddEpisode, setShowAddEpisode] = useState(false);
+    const [progress, setProgress] = useState(null);
+    const [progressError, setProgressError] = useState('');
+    const [progressLoading, setProgressLoading] = useState(true);
+    const [statusByEpisode, setStatusByEpisode] = useState({});
 
     // New episode form
     const [newEpisode, setNewEpisode] = useState({
@@ -22,7 +26,7 @@ const PostDetailPage = () => {
         duration_seconds: 0
     });
 
-    const currentUser = JSON.parse(localStorage.getItem('user'));
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
 
     useEffect(() => {
         const fetchData = async () => {
@@ -30,19 +34,67 @@ const PostDetailPage = () => {
                 const token = localStorage.getItem('token');
                 const postData = await api.get(`/posts/${id}`, token);
                 const episodesData = await api.get(`/posts/${id}/episodes`, token);
+                const progressData = await api.get(`/posts/${id}/progress`, token);
 
                 setPost(postData);
                 setEpisodes(episodesData || []);
                 setIsOwner(postData.owner_user_id === currentUser.id);
+                setProgress(progressData);
             } catch (err) {
                 setError(err.message);
             } finally {
                 setLoading(false);
+                setProgressLoading(false);
             }
         };
 
         fetchData();
     }, [id, currentUser.id]);
+
+    const refreshProgress = async () => {
+        try {
+            setProgressError('');
+            setProgressLoading(true);
+            const token = localStorage.getItem('token');
+            const progressData = await api.get(`/posts/${id}/progress`, token);
+            setProgress(progressData);
+        } catch (err) {
+            setProgressError(err.message);
+        } finally {
+            setProgressLoading(false);
+        }
+    };
+
+    const handleJoinToggle = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            if (progress?.me?.joined) {
+                await api.post(`/posts/${id}/leave`, {}, token);
+                setStatusByEpisode({});
+            } else {
+                await api.post(`/posts/${id}/join`, {}, token);
+            }
+            await refreshProgress();
+        } catch (err) {
+            alert(err.message);
+        }
+    };
+
+    const handleUpdateStatus = async (episodeId, status) => {
+        try {
+            const token = localStorage.getItem('token');
+            await api.put(`/posts/${id}/episodes/${episodeId}/progress`, { status }, token);
+            setStatusByEpisode((prev) => ({ ...prev, [episodeId]: status }));
+            await refreshProgress();
+        } catch (err) {
+            alert(err.message);
+        }
+    };
+
+    const formatPercent = (value) => {
+        if (!Number.isFinite(value)) return '0%';
+        return `${Math.round(value)}%`;
+    };
 
     const handleAddEpisode = async (e) => {
         e.preventDefault();
@@ -77,7 +129,9 @@ const PostDetailPage = () => {
                     <p className="post-detail-description">{post.description}</p>
 
                     <div className="post-detail-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
-                        <Button>Join Race</Button>
+                        <Button onClick={handleJoinToggle}>
+                            {progress?.me?.joined ? 'Leave Race' : 'Join Race'}
+                        </Button>
                         {isOwner && (
                             <Button variant="secondary" onClick={() => setShowAddEpisode(!showAddEpisode)}>
                                 {showAddEpisode ? 'Cancel' : 'Add Episode'}
@@ -98,7 +152,77 @@ const PostDetailPage = () => {
                 )}
             </div>
 
-            <div className="episodes-section animate-fade-in" style={{ marginTop: '4rem' }}>
+            <div className="progress-section animate-fade-in" style={{ marginTop: '2.5rem' }}>
+                <div className="progress-grid">
+                    <div className="progress-card">
+                        <div className="progress-card-header">
+                            <h3>Your Progress</h3>
+                            <span className={`progress-pill ${progress?.me?.joined ? 'joined' : 'not-joined'}`}>
+                                {progress?.me?.joined ? 'Joined' : 'Not joined'}
+                            </span>
+                        </div>
+                        {progressLoading ? (
+                            <div className="progress-loading">Loading progress...</div>
+                        ) : progressError ? (
+                            <div className="progress-error">{progressError}</div>
+                        ) : (
+                            <>
+                                <div className="progress-stat-row">
+                                    <div>
+                                        <div className="progress-stat-label">Completed</div>
+                                        <div className="progress-stat-value">{progress?.me?.completed || 0}</div>
+                                    </div>
+                                    <div>
+                                        <div className="progress-stat-label">In Progress</div>
+                                        <div className="progress-stat-value">{progress?.me?.in_progress || 0}</div>
+                                    </div>
+                                    <div>
+                                        <div className="progress-stat-label">Not Started</div>
+                                        <div className="progress-stat-value">{progress?.me?.not_started || 0}</div>
+                                    </div>
+                                </div>
+                                <div className="progress-bar">
+                                    <div
+                                        className="progress-bar-fill"
+                                        style={{ width: formatPercent(progress?.me?.percent || 0) }}
+                                    />
+                                </div>
+                                <div className="progress-percent">{formatPercent(progress?.me?.percent || 0)}</div>
+                            </>
+                        )}
+                    </div>
+
+                    <div className="progress-card">
+                        <div className="progress-card-header">
+                            <h3>Leaderboard</h3>
+                            <span className="progress-total">
+                                {progress?.total_episodes || 0} episodes
+                            </span>
+                        </div>
+                        {progressLoading ? (
+                            <div className="progress-loading">Loading participants...</div>
+                        ) : progressError ? (
+                            <div className="progress-error">{progressError}</div>
+                        ) : progress?.participants?.length ? (
+                            <div className="leaderboard-list">
+                                {progress.participants.map((p, index) => (
+                                    <div key={p.user_id} className="leaderboard-item">
+                                        <div className="leaderboard-rank">#{index + 1}</div>
+                                        <div className="leaderboard-name">{p.name}</div>
+                                        <div className="leaderboard-progress">
+                                            {p.completed}/{p.total_episodes} • {formatPercent(p.percent)}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="progress-empty">No participants yet.</div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            <div className="episodes-section animate-fade-in" style={{ marginTop: '2.5rem' }}>
                 <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
                     <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Episodes ({episodes.length})</h2>
                 </div>
@@ -149,7 +273,22 @@ const PostDetailPage = () => {
                                     )}
                                 </div>
                                 <div className="episode-status-toggle">
-                                    <button className="mark-done-btn">Mark Done</button>
+                                    <div className="status-buttons">
+                                        <button
+                                            className={`status-btn ${statusByEpisode[ep.id] === 'in_progress' ? 'active' : ''}`}
+                                            onClick={() => handleUpdateStatus(ep.id, 'in_progress')}
+                                            disabled={!progress?.me?.joined}
+                                        >
+                                            In Progress
+                                        </button>
+                                        <button
+                                            className={`status-btn ${statusByEpisode[ep.id] === 'done' ? 'active' : ''}`}
+                                            onClick={() => handleUpdateStatus(ep.id, 'done')}
+                                            disabled={!progress?.me?.joined}
+                                        >
+                                            Done
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         ))
