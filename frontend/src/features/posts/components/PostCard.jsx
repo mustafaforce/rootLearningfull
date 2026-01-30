@@ -52,22 +52,26 @@ const PostCard = ({ post, onStarToggle }) => {
         }
     };
 
+    const formatDate = (value) => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleDateString();
+    };
+
     return (
-        <div className="card post-card animate-fade-in" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <Link to={`/posts/${post.id}`}>
+        <article className="post-card animate-fade-in">
+            <Link to={`/posts/${post.id}`} className="post-card-media">
                 {post.cover_url ? (
-                    <img src={post.cover_url} alt={post.title} className="post-cover" />
+                    <img src={post.cover_url} alt={post.title} className="post-card-cover" />
                 ) : (
-                    <div className="post-cover-placeholder">
-                        {post.title?.charAt(0)?.toUpperCase() || 'RL'}
+                    <div className="post-card-cover-placeholder">
+                        {post.title?.charAt(0)?.toUpperCase() || 'F'}
                     </div>
                 )}
             </Link>
-            <div className="post-content" style={{ padding: '1.5rem' }}>
-                <div className="post-meta">
-                    <span className="post-date">{new Date(post.created_at).toLocaleDateString()}</span>
-                </div>
-                <div className="post-owner">
+            <div className="post-card-body">
+                <div className="post-card-header">
                     <Link to={`/users/${post.owner_user_id}`} className="post-owner-link" onClick={(event) => event.stopPropagation()}>
                         {post.owner_avatar_url ? (
                             <img src={post.owner_avatar_url} alt={post.owner_name} />
@@ -78,23 +82,20 @@ const PostCard = ({ post, onStarToggle }) => {
                         )}
                         <span>{post.owner_name || 'Unknown'}</span>
                     </Link>
+                    <span className="post-date">{formatDate(post.created_at)}</span>
                 </div>
-                <Link to={`/posts/${post.id}`}>
-                    <h3 className="post-title-link">{post.title}</h3>
+
+                <Link to={`/posts/${post.id}`} className="post-card-title">
+                    {post.title}
                 </Link>
                 <p className="post-description">{post.description}</p>
-                {post.source_url && (
-                    <a
-                        className="post-source-link"
-                        href={post.source_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(event) => event.stopPropagation()}
-                    >
-                        Visit source
-                    </a>
-                )}
-                <div className="post-footer">
+
+                <div className="post-card-meta">
+                    <span className="post-chip">{post.episode_count ?? 0} episodes</span>
+                    {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
+                </div>
+
+                <div className="post-card-actions">
                     <button
                         type="button"
                         className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
@@ -111,18 +112,31 @@ const PostCard = ({ post, onStarToggle }) => {
                         <span className="star-count">{starCount}</span>
                         <span className="confetti-burst" aria-hidden="true"></span>
                     </button>
-                    {currentUser?.id === post.owner_user_id && (
-                        <Link to={`/posts/${post.id}/edit`} className="post-edit-link" onClick={(event) => event.stopPropagation()}>
-                            Edit
+                    <div className="post-card-links">
+                        {post.source_url && (
+                            <a
+                                className="post-source-link"
+                                href={post.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                Source
+                            </a>
+                        )}
+                        {currentUser?.id === post.owner_user_id && (
+                            <Link to={`/posts/${post.id}/edit`} className="post-edit-link" onClick={(event) => event.stopPropagation()}>
+                                Edit
+                            </Link>
+                        )}
+                        <Link to={`/posts/${post.id}`} className="view-link">
+                            View
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
                         </Link>
-                    )}
-                    <Link to={`/posts/${post.id}`} className="view-link">
-                        View Race
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-                    </Link>
+                    </div>
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 

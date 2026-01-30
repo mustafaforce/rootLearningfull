@@ -1,44 +1,59 @@
 /* Post Card Styles */
 .post-card {
-  transition: transform 0.2s, box-shadow 0.2s !important;
-  max-width: none !important;
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
 
 .post-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md) !important;
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--brand-600);
 }
 
-.post-cover {
+.post-card-media {
+  position: relative;
+  display: block;
+  background: var(--surface-muted);
+  min-height: 160px;
+}
+
+.post-card-cover {
   width: 100%;
-  aspect-ratio: 16/9;
+  height: 100%;
   object-fit: cover;
-  border-bottom: 1px solid var(--border);
+  display: block;
 }
 
-.post-cover-placeholder {
+.post-card-cover-placeholder {
   width: 100%;
-  aspect-ratio: 16/9;
+  height: 100%;
   background: var(--surface-muted);
   display: flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
   color: var(--muted-foreground);
-  border-bottom: 1px solid var(--border);
+  letter-spacing: 0.08em;
+  font-size: 1.25rem;
 }
 
-.post-meta {
+.post-card-body {
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.post-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 0.75rem;
-}
-
-.post-owner {
-  display: flex;
-  align-items: center;
-  margin-bottom: 0.75rem;
+  gap: 1rem;
 }
 
 .post-owner-link {
@@ -75,11 +90,25 @@
   color: var(--muted-foreground);
 }
 
-.post-title-link {
-  font-size: 1.125rem;
-  font-weight: 700;
-  margin-bottom: 0.5rem;
+.post-card-title {
+  font-size: 1.05rem;
+  font-weight: 600;
   line-height: 1.4;
+  color: var(--foreground);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.post-card-title:hover {
+  color: var(--brand-600);
+}
+
+.post-description {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+  margin: 0;
   line-clamp: 2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -87,36 +116,31 @@
   overflow: hidden;
 }
 
-.post-description {
-  font-size: 0.875rem;
-  color: var(--muted-foreground);
-  margin-bottom: 1.5rem;
-  line-clamp: 3;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  height: 3.75rem;
+.post-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
-.post-source-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.85rem;
+.post-chip {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.75rem;
   font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.post-chip--brand {
+  border-color: var(--brand-600);
   color: var(--brand-600);
-  margin-bottom: 1.25rem;
+  background: var(--brand-50);
 }
 
-.post-source-link:hover {
-  opacity: 0.8;
-}
-
-.post-footer {
+.post-card-actions {
   margin-top: auto;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border);
+  padding-top: 0.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -221,6 +245,25 @@
   animation: confetti-pop 700ms ease-out;
 }
 
+.post-source-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+}
+
+.post-source-link:hover {
+  color: var(--brand-600);
+}
+
+.post-card-links {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
 .post-edit-link {
   font-size: 0.8rem;
   font-weight: 600;
@@ -247,6 +290,26 @@
 .view-link:hover {
   gap: 0.75rem;
   opacity: 1;
+}
+
+@media (max-width: 900px) {
+  .post-card {
+    grid-template-columns: 1fr;
+  }
+
+  .post-card-media {
+    min-height: 180px;
+  }
+
+  .post-card-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .post-card-links {
+    width: 100%;
+    justify-content: space-between;
+  }
 }
 
 /* Post Detail Styles */
