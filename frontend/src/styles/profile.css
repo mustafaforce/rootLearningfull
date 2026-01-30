@@ -12,7 +12,7 @@
 
 .profile-cover {
   height: 180px;
-  background: linear-gradient(120deg, rgba(37, 99, 235, 0.25), rgba(15, 23, 42, 0.25));
+  background: var(--surface-muted);
   position: relative;
 }
 
@@ -33,7 +33,12 @@
   padding: 1.5rem;
   color: #ffffff;
   font-weight: 600;
-  text-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0) 0%, rgba(15, 23, 42, 0.55) 100%);
+  text-shadow: none;
+}
+
+[data-theme="dark"] .profile-cover-overlay {
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 0%, rgba(0, 0, 0, 0.6) 100%);
 }
 
 .profile-cover-hint {
@@ -143,7 +148,7 @@
   color: var(--foreground);
   font-size: 0.8rem;
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
 }
 
 .profile-shared {
@@ -162,7 +167,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 1rem;
-  box-shadow: var(--shadow-sm);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   justify-content: space-between;

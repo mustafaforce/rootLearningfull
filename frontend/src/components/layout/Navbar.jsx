@@ -1,17 +1,30 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Menu, X } from 'lucide-react';
+import { Menu, X, Moon, Sun } from 'lucide-react';
 import Button from '../ui/Button';
 
 const Navbar = () => {
     const navigate = useNavigate();
     const user = JSON.parse(localStorage.getItem('user'));
     const [menuOpen, setMenuOpen] = useState(false);
+    const [theme, setTheme] = useState(() => {
+        const current = document.documentElement.getAttribute('data-theme');
+        return current || 'light';
+    });
+
+    useEffect(() => {
+        document.documentElement.setAttribute('data-theme', theme);
+        localStorage.setItem('theme', theme);
+    }, [theme]);
 
     const handleLogout = () => {
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         navigate('/login');
+    };
+
+    const toggleTheme = () => {
+        setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
     };
 
     return (
@@ -26,6 +39,15 @@ const Navbar = () => {
                 <div className={`navbar-links ${menuOpen ? 'open' : ''}`}>
                     <Link to="/" className="nav-link" onClick={() => setMenuOpen(false)}>Feed</Link>
                     <Link to="/posts/new" className="nav-link" onClick={() => setMenuOpen(false)}>Create Post</Link>
+                    <button
+                        type="button"
+                        className="theme-toggle"
+                        onClick={toggleTheme}
+                        aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                    >
+                        {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+                        <span className="theme-toggle-label">{theme === 'dark' ? 'Light' : 'Dark'}</span>
+                    </button>
                     <div className="nav-profile">
                         <Link to="/profile" className="profile-info" onClick={() => setMenuOpen(false)}>
                             {user?.avatar_url ? (
