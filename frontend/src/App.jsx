@@ -5,6 +5,7 @@ import SignupPage from './features/auth/pages/SignupPage';
 import HomePage from './features/home/pages/HomePage';
 import CreatePostPage from './features/posts/pages/CreatePostPage';
 import PostDetailPage from './features/posts/pages/PostDetailPage';
+import EditPostPage from './features/posts/pages/EditPostPage';
 import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
@@ -63,14 +64,22 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/posts/:id"
-            element={
-              <ProtectedRoute>
-                <PostDetailPage />
-              </ProtectedRoute>
-            }
-          />
+        <Route
+          path="/posts/:id"
+          element={
+            <ProtectedRoute>
+              <PostDetailPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/posts/:id/edit"
+          element={
+            <ProtectedRoute>
+              <EditPostPage />
+            </ProtectedRoute>
+          }
+        />
           <Route
             path="/posts/:postId/episodes/:episodeId"
             element={

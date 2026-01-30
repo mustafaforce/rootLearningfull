@@ -10,6 +10,7 @@ type Service struct {
 }
 
 var ErrPostNotFound = errors.New("post not found")
+var ErrUnauthorized = errors.New("unauthorized")
 
 func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
@@ -40,6 +41,29 @@ func (s *Service) GetPosts(ctx context.Context, limit, offset int) ([]Post, erro
 
 func (s *Service) GetPostDetail(ctx context.Context, id int) (*Post, error) {
 	return s.repo.GetByID(ctx, id)
+}
+
+func (s *Service) UpdatePost(ctx context.Context, userID, postID int, req *UpdatePostRequest) (*Post, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+
+	isOwner, err := s.repo.IsOwner(ctx, postID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !isOwner {
+		return nil, ErrUnauthorized
+	}
+
+	if err := s.repo.Update(ctx, postID, req); err != nil {
+		return nil, err
+	}
+	return s.repo.GetByID(ctx, postID)
 }
 
 func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int, error) {

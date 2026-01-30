@@ -1,9 +1,9 @@
 package posts
 
 import (
+	"log"
 	"net/http"
 	"strconv"
-	"log"
 
 	"github.com/gin-gonic/gin"
 )
@@ -57,6 +57,37 @@ func (h *Handler) GetByID(c *gin.Context) {
 	post, err := h.service.GetPostDetail(c.Request.Context(), id)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+		return
+	}
+
+	c.JSON(http.StatusOK, post)
+}
+
+func (h *Handler) Update(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	var req UpdatePostRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	post, err := h.service.UpdatePost(c.Request.Context(), userID, id, &req)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		if err == ErrUnauthorized {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to edit this post"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update post"})
 		return
 	}
 

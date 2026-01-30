@@ -62,6 +62,20 @@ func (r *Repository) CountStars(ctx context.Context, postID int) (int, error) {
 	return count, err
 }
 
+func (r *Repository) IsOwner(ctx context.Context, postID, userID int) (bool, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM learning_posts WHERE id = ? AND owner_user_id = ?", postID, userID).Scan(&count)
+	return count > 0, err
+}
+
+func (r *Repository) Update(ctx context.Context, postID int, req *UpdatePostRequest) error {
+	query := `UPDATE learning_posts
+			  SET title = ?, description = ?, source_url = ?, cover_url = ?, episode_count = ?, category = ?
+			  WHERE id = ?`
+	_, err := r.db.ExecContext(ctx, query, req.Title, req.Description, req.SourceURL, req.CoverURL, req.EpisodeCount, req.Category, postID)
+	return err
+}
+
 func (r *Repository) List(ctx context.Context, limit, offset int) ([]Post, error) {
 	query := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,

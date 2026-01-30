@@ -28,3 +28,12 @@ type CreatePostRequest struct {
 	EpisodeCount int    `json:"episode_count" binding:"required"`
 	Category     string `json:"category"`
 }
+
+type UpdatePostRequest struct {
+	Title        string `json:"title" binding:"required"`
+	Description  string `json:"description"`
+	SourceURL    string `json:"source_url" binding:"required"`
+	CoverURL     string `json:"cover_url"`
+	EpisodeCount int    `json:"episode_count" binding:"required"`
+	Category     string `json:"category"`
+}

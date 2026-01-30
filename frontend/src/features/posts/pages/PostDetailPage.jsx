@@ -184,6 +184,11 @@ const PostDetailPage = () => {
                         <Button onClick={handleJoinToggle}>
                             {progress?.me?.joined ? 'Leave Race' : 'Join Race'}
                         </Button>
+                        {isOwner && (
+                            <Button variant="secondary" onClick={() => navigate(`/posts/${id}/edit`)}>
+                                Edit Race
+                            </Button>
+                        )}
                         <button
                             type="button"
                             className={`post-stars ${isStarred ? 'is-starred' : ''}`}
