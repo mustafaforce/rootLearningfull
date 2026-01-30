@@ -126,6 +126,13 @@ const PostDetailPage = () => {
         return `${Math.round(value)}%`;
     };
 
+    const formatDate = (value) => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleDateString();
+    };
+
     const handleAddEpisode = async (e) => {
         e.preventDefault();
         try {
@@ -198,58 +205,156 @@ const PostDetailPage = () => {
 
     return (
         <Layout>
-            <div className="post-detail-header animate-fade-in">
-                <div className="post-detail-main">
-                    <h1 className="page-title" style={{ marginTop: '0.5rem' }}>{post.title}</h1>
-                    <p className="post-detail-description">{post.description}</p>
+            <div className="post-detail-layout">
+                <section className="post-detail-main">
+                    <div className={`post-detail-hero animate-fade-in ${post.cover_url ? '' : 'no-cover'}`}>
+                        {post.cover_url && (
+                            <div className="post-detail-cover-card">
+                                <img src={post.cover_url} alt={post.title} className="post-detail-cover" />
+                            </div>
+                        )}
+                        <div className="post-detail-content">
+                            <div className="post-detail-author">
+                                <Link to={`/users/${post.owner_user_id}`} className="post-owner-link">
+                                    {post.owner_avatar_url ? (
+                                        <img src={post.owner_avatar_url} alt={post.owner_name} />
+                                    ) : (
+                                        <div className="post-owner-avatar-placeholder">
+                                            {post.owner_name?.charAt(0)?.toUpperCase() || 'U'}
+                                        </div>
+                                    )}
+                                    <span>{post.owner_name || 'Unknown'}</span>
+                                </Link>
+                                <span className="post-date">{formatDate(post.created_at)}</span>
+                            </div>
 
-                    <div className="post-detail-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-                        <Button onClick={handleJoinToggle}>
-                            {progress?.me?.joined ? 'Leave Race' : 'Join Race'}
-                        </Button>
-                        {isOwner && (
-                            <Button variant="secondary" onClick={() => navigate(`/posts/${id}/edit`)}>
-                                Edit Race
-                            </Button>
-                        )}
-                        <button
-                            type="button"
-                            className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
-                            onClick={handleToggleStar}
-                            disabled={isStarring}
-                            aria-label={`${starCount} stars`}
-                        >
-                            <span className="star-icon" aria-hidden="true">
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                    <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
-                                </svg>
-                            </span>
-                            <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
-                            <span className="star-count">{starCount}</span>
-                            <span className="confetti-burst" aria-hidden="true"></span>
-                        </button>
-                        {isOwner && (
-                            <Button variant="secondary" onClick={() => setShowAddEpisode(!showAddEpisode)}>
-                                {showAddEpisode ? 'Cancel' : 'Add Episode'}
-                            </Button>
-                        )}
-                        {post.source_url && (
-                            <a href={post.source_url} target="_blank" rel="noopener noreferrer">
-                                <Button variant="secondary">View Source</Button>
-                            </a>
-                        )}
+                            <h1 className="post-detail-title">{post.title}</h1>
+                            <p className="post-detail-description">{post.description}</p>
+
+                            <div className="post-detail-meta">
+                                <span className="post-chip">{post.episode_count ?? episodes.length} episodes</span>
+                                {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
+                                {post.source_url && (
+                                    <a href={post.source_url} target="_blank" rel="noopener noreferrer" className="post-source-link">
+                                        Source
+                                    </a>
+                                )}
+                            </div>
+
+                            <div className="post-detail-actions">
+                                <Button onClick={handleJoinToggle}>
+                                    {progress?.me?.joined ? 'Leave Race' : 'Join Race'}
+                                </Button>
+                                <button
+                                    type="button"
+                                    className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
+                                    onClick={handleToggleStar}
+                                    disabled={isStarring}
+                                    aria-label={`${starCount} stars`}
+                                >
+                                    <span className="star-icon" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                                        </svg>
+                                    </span>
+                                    <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
+                                    <span className="star-count">{starCount}</span>
+                                    <span className="confetti-burst" aria-hidden="true"></span>
+                                </button>
+                                {isOwner && (
+                                    <Button variant="secondary" onClick={() => navigate(`/posts/${id}/edit`)}>
+                                        Edit Race
+                                    </Button>
+                                )}
+                                {isOwner && (
+                                    <Button variant="secondary" onClick={() => setShowAddEpisode(!showAddEpisode)}>
+                                        {showAddEpisode ? 'Cancel' : 'Add Episode'}
+                                    </Button>
+                                )}
+                            </div>
+                        </div>
                     </div>
-                </div>
 
-                {post.cover_url && (
-                    <div className="post-detail-cover-container">
-                        <img src={post.cover_url} alt={post.title} className="post-detail-cover" />
+                    <div className="post-detail-section animate-fade-in">
+                        <div className="post-detail-section-header">
+                            <h2 className="post-detail-section-title">Episodes ({episodes.length})</h2>
+                        </div>
+
+                        {showAddEpisode && (
+                            <div className="card card--wide card--soft">
+                                <form onSubmit={handleAddEpisode} className="post-episode-form">
+                                    <Input
+                                        label="Title"
+                                        placeholder="Episode Title"
+                                        value={newEpisode.title}
+                                        onChange={e => setNewEpisode({ ...newEpisode, title: e.target.value })}
+                                        style={{ marginBottom: 0 }}
+                                        required
+                                    />
+                                    <Input
+                                        label="URL"
+                                        placeholder="Episode URL"
+                                        value={newEpisode.episode_url}
+                                        onChange={e => setNewEpisode({ ...newEpisode, episode_url: e.target.value })}
+                                        style={{ marginBottom: 0 }}
+                                    />
+                                    <div className="form-group" style={{ marginBottom: 0 }}>
+                                        <label className="label">&nbsp;</label>
+                                        <Button type="submit" className="post-episode-submit">
+                                            Save
+                                        </Button>
+                                    </div>
+                                </form>
+                            </div>
+                        )}
+
+                        <div className="episodes-list">
+                            {episodes.length === 0 ? (
+                                <div className="empty-state">
+                                    <ListVideo className="empty-state-icon" />
+                                    <h3 className="empty-state-title">No episodes yet</h3>
+                                    <p className="empty-state-text">Add the first episode to kick things off.</p>
+                                </div>
+                            ) : (
+                                episodes.map((ep) => (
+                                    <div key={ep.id} className="episode-item">
+                                        <div className="episode-idx">{ep.idx}</div>
+                                        <div className="episode-info">
+                                            <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-title-link">
+                                                <h4 className="episode-title">{ep.title}</h4>
+                                            </Link>
+                                            {ep.episode_url && (
+                                                <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-link">
+                                                    Discuss & Watch
+                                                </Link>
+                                            )}
+                                        </div>
+                                        <div className="episode-status-toggle">
+                                            <div className="status-buttons">
+                                                <button
+                                                    className={`status-btn ${statusByEpisode[ep.id] === 'in_progress' ? 'active' : ''}`}
+                                                    onClick={() => handleUpdateStatus(ep.id, 'in_progress')}
+                                                    disabled={!progress?.me?.joined}
+                                                >
+                                                    In Progress
+                                                </button>
+                                                <button
+                                                    className={`status-btn ${statusByEpisode[ep.id] === 'done' ? 'active' : ''}`}
+                                                    onClick={() => handleUpdateStatus(ep.id, 'done')}
+                                                    disabled={!progress?.me?.joined}
+                                                >
+                                                    Done
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))
+                            )}
+                        </div>
                     </div>
-                )}
-            </div>
+                </section>
 
-            <div className="progress-section animate-fade-in" style={{ marginTop: '2.5rem' }}>
-                <div className="progress-grid">
+                <aside className="post-detail-sidebar">
                     <div className="progress-card">
                         <div className="progress-card-header">
                             <h3>Your Progress</h3>
@@ -315,85 +420,7 @@ const PostDetailPage = () => {
                             <div className="progress-empty">No participants yet.</div>
                         )}
                     </div>
-                </div>
-            </div>
-
-            <div className="episodes-section animate-fade-in" style={{ marginTop: '2.5rem' }}>
-                <div className="section-header">
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Episodes ({episodes.length})</h2>
-                </div>
-
-                {showAddEpisode && (
-                    <div className="card card--wide card--soft" style={{ marginBottom: '2rem' }}>
-                        <form onSubmit={handleAddEpisode} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '1rem', alignItems: 'flex-start' }}>
-                            <Input
-                                label="Title"
-                                placeholder="Episode Title"
-                                value={newEpisode.title}
-                                onChange={e => setNewEpisode({ ...newEpisode, title: e.target.value })}
-                                style={{ marginBottom: 0 }}
-                                required
-                            />
-                            <Input
-                                label="URL"
-                                placeholder="Episode URL"
-                                value={newEpisode.episode_url}
-                                onChange={e => setNewEpisode({ ...newEpisode, episode_url: e.target.value })}
-                                style={{ marginBottom: 0 }}
-                            />
-                            <div className="form-group" style={{ marginBottom: 0 }}>
-                                <label className="label">&nbsp;</label>
-                                <Button type="submit" style={{ width: 'auto', paddingLeft: '2rem', paddingRight: '2rem' }}>
-                                    Save
-                                </Button>
-                            </div>
-                        </form>
-                    </div>
-                )}
-
-                <div className="episodes-list">
-                    {episodes.length === 0 ? (
-                        <div className="empty-state">
-                            <ListVideo className="empty-state-icon" />
-                            <h3 className="empty-state-title">No episodes yet</h3>
-                            <p className="empty-state-text">Add the first episode to kick things off.</p>
-                        </div>
-                    ) : (
-                        episodes.map((ep) => (
-                            <div key={ep.id} className="episode-item">
-                                <div className="episode-idx">{ep.idx}</div>
-                                <div className="episode-info">
-                                    <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-title-link">
-                                        <h4 className="episode-title">{ep.title}</h4>
-                                    </Link>
-                                    {ep.episode_url && (
-                                        <Link to={`/posts/${id}/episodes/${ep.id}`} className="episode-link">
-                                            Discuss & Watch
-                                        </Link>
-                                    )}
-                                </div>
-                                <div className="episode-status-toggle">
-                                    <div className="status-buttons">
-                                        <button
-                                            className={`status-btn ${statusByEpisode[ep.id] === 'in_progress' ? 'active' : ''}`}
-                                            onClick={() => handleUpdateStatus(ep.id, 'in_progress')}
-                                            disabled={!progress?.me?.joined}
-                                        >
-                                            In Progress
-                                        </button>
-                                        <button
-                                            className={`status-btn ${statusByEpisode[ep.id] === 'done' ? 'active' : ''}`}
-                                            onClick={() => handleUpdateStatus(ep.id, 'done')}
-                                            disabled={!progress?.me?.joined}
-                                        >
-                                            Done
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        ))
-                    )}
-                </div>
+                </aside>
             </div>
         </Layout >
     );
