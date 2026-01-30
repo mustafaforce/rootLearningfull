@@ -4,11 +4,13 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const CreatePostPage = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [errors, setErrors] = useState({});
+    const [formError, setFormError] = useState('');
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -17,22 +19,54 @@ const CreatePostPage = () => {
         cover_url: '',
         visibility: 'public'
     });
+    const { notify } = useToast();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const isValidUrl = (value) => {
+        if (!value) return true;
+        try {
+            new URL(value);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    };
+
+    const validate = () => {
+        const nextErrors = {};
+        if (!formData.title.trim()) {
+            nextErrors.title = 'Title is required';
+        }
+        if (!isValidUrl(formData.source_url)) {
+            nextErrors.source_url = 'Enter a valid URL';
+        }
+        if (!isValidUrl(formData.cover_url)) {
+            nextErrors.cover_url = 'Enter a valid URL';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        setError('');
+        setFormError('');
+        if (!validate()) {
+            setLoading(false);
+            return;
+        }
 
         try {
             const token = localStorage.getItem('token');
             const response = await api.post('/posts', formData, token);
+            notify('Race created!', { type: 'success' });
             navigate(`/posts/${response.id}`);
         } catch (err) {
-            setError(err.message);
+            setFormError(err.message);
+            notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -49,7 +83,7 @@ const CreatePostPage = () => {
 
             <div className="card animate-fade-in" style={{ maxWidth: '600px', margin: '0' }}>
                 <form onSubmit={handleSubmit}>
-                    {error && <div className="error-message" style={{ color: 'red', marginBottom: '1rem', fontSize: '0.875rem' }}>{error}</div>}
+                    {formError && <div className="form-error">{formError}</div>}
 
                     <div className="form-group">
                         <label className="label">Title</label>
@@ -58,6 +92,7 @@ const CreatePostPage = () => {
                             placeholder="e.g., Learn Go in 30 Days"
                             value={formData.title}
                             onChange={handleChange}
+                            error={errors.title}
                             required
                         />
                     </div>
@@ -66,13 +101,14 @@ const CreatePostPage = () => {
                         <label className="label">Description</label>
                         <textarea
                             name="description"
-                            className="input"
+                            className={`input ${errors.description ? 'input-error' : ''}`}
                             rows="4"
                             placeholder="What is this learning race about?"
                             value={formData.description}
                             onChange={handleChange}
                             style={{ resize: 'vertical' }}
                         />
+                        {errors.description && <span className="error-text">{errors.description}</span>}
                     </div>
 
                     <div className="grid grid-cols-2" style={{ gap: '1.25rem' }}>
@@ -110,6 +146,7 @@ const CreatePostPage = () => {
                             placeholder="Link to the playlist or course"
                             value={formData.source_url}
                             onChange={handleChange}
+                            error={errors.source_url}
                         />
                     </div>
 
@@ -120,6 +157,7 @@ const CreatePostPage = () => {
                             placeholder="URL for the card cover image"
                             value={formData.cover_url}
                             onChange={handleChange}
+                            error={errors.cover_url}
                         />
                     </div>
 

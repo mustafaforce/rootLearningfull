@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import PostCard from '../../posts/components/PostCard';
@@ -67,8 +68,9 @@ const HomePage = () => {
                 <div className="error">{error}</div>
             ) : posts.length === 0 ? (
                 <div className="empty-state">
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No races found</h3>
-                    <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>Be the first one to start a learning race!</p>
+                    <Sparkles className="empty-state-icon" />
+                    <h3 className="empty-state-title">No races found</h3>
+                    <p className="empty-state-text">Be the first one to start a learning race!</p>
                     <Link to="/posts/new">
                         <Button variant="secondary">Create a Post</Button>
                     </Link>

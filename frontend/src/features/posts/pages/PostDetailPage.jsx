@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import { ListVideo } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const PostDetailPage = () => {
     const { id } = useParams();
@@ -19,6 +21,7 @@ const PostDetailPage = () => {
     const [progressLoading, setProgressLoading] = useState(true);
     const [statusByEpisode, setStatusByEpisode] = useState({});
     const [isStarring, setIsStarring] = useState(false);
+    const { notify } = useToast();
 
     // New episode form
     const [newEpisode, setNewEpisode] = useState({
@@ -75,12 +78,14 @@ const PostDetailPage = () => {
             if (progress?.me?.joined) {
                 await api.post(`/posts/${id}/leave`, {}, token);
                 setStatusByEpisode({});
+                notify('Left the race.', { type: 'info' });
             } else {
                 await api.post(`/posts/${id}/join`, {}, token);
+                notify('Joined the race!', { type: 'success' });
             }
             await refreshProgress();
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -90,8 +95,9 @@ const PostDetailPage = () => {
             await api.put(`/posts/${id}/episodes/${episodeId}/progress`, { status }, token);
             setStatusByEpisode((prev) => ({ ...prev, [episodeId]: status }));
             await refreshProgress();
+            notify('Progress updated.', { type: 'success' });
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -112,8 +118,9 @@ const PostDetailPage = () => {
             setEpisodes(updatedEpisodes);
             setNewEpisode({ title: '', episode_url: '', duration_seconds: 0 });
             setShowAddEpisode(false);
+            notify('Episode added.', { type: 'success' });
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -121,7 +128,7 @@ const PostDetailPage = () => {
         try {
             const token = localStorage.getItem('token');
             if (!token) {
-                alert('Please log in to star posts');
+                notify('Please log in to star posts', { type: 'error' });
                 return;
             }
             if (isStarring) return;
@@ -132,14 +139,34 @@ const PostDetailPage = () => {
                 star_count: result.star_count,
                 starred: result.starred
             }));
+            notify(result.starred ? 'Star added.' : 'Star removed.', { type: 'success' });
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         } finally {
             setIsStarring(false);
         }
     };
 
-    if (loading) return <Layout><div className="animate-pulse">Loading...</div></Layout>;
+    if (loading) {
+        return (
+            <Layout>
+                <div className="card card--wide skeleton-card" style={{ height: '260px' }}>
+                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                </div>
+                <div style={{ marginTop: '2rem' }} className="grid grid-cols-2">
+                    {[1, 2].map((i) => (
+                        <div key={i} className="skeleton-card">
+                            <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                            <div className="skeleton skeleton-line"></div>
+                            <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                        </div>
+                    ))}
+                </div>
+            </Layout>
+        );
+    }
     if (error) return <Layout><div className="error">{error}</div></Layout>;
     if (!post) return <Layout><div>Post not found</div></Layout>;
 
@@ -299,7 +326,9 @@ const PostDetailPage = () => {
                 <div className="episodes-list">
                     {episodes.length === 0 ? (
                         <div className="empty-state">
-                            <p style={{ color: 'var(--muted-foreground)' }}>No episodes added yet.</p>
+                            <ListVideo className="empty-state-icon" />
+                            <h3 className="empty-state-title">No episodes yet</h3>
+                            <p className="empty-state-text">Add the first episode to kick things off.</p>
                         </div>
                     ) : (
                         episodes.map((ep) => (

@@ -4,6 +4,7 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
 import CommentThread from '../../comments/components/CommentThread';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const EpisodeDetailPage = () => {
     const { postId, episodeId } = useParams();
@@ -13,6 +14,7 @@ const EpisodeDetailPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
+    const { notify } = useToast();
 
     useEffect(() => {
         const fetchData = async () => {
@@ -47,12 +49,28 @@ const EpisodeDetailPage = () => {
             const token = localStorage.getItem('token');
             await api.put(`/posts/${postId}/episodes/${episodeId}/progress`, { status: newStatus }, token);
             setStatus(newStatus);
+            notify('Progress updated.', { type: 'success' });
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
-    if (loading) return <Layout><div className="animate-pulse">Loading...</div></Layout>;
+    if (loading) {
+        return (
+            <Layout>
+                <div className="card card--wide skeleton-card" style={{ height: '220px' }}>
+                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                </div>
+                <div className="card card--wide skeleton-card" style={{ marginTop: '2rem', height: '180px' }}>
+                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                </div>
+            </Layout>
+        );
+    }
     if (error) return <Layout><div className="error">{error}</div></Layout>;
     if (!episode) return <Layout><div>Episode not found</div></Layout>;
 

@@ -3,17 +3,20 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const ProfilePage = () => {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
+    const [errors, setErrors] = useState({});
     const [formData, setFormData] = useState({
         name: '',
         bio: '',
         avatar_url: ''
     });
+    const { notify } = useToast();
 
     useEffect(() => {
         const fetchProfile = async () => {
@@ -40,28 +43,66 @@ const ProfilePage = () => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const isValidUrl = (value) => {
+        if (!value) return true;
+        try {
+            new URL(value);
+            return true;
+        } catch (err) {
+            return false;
+        }
+    };
+
+    const validate = () => {
+        const nextErrors = {};
+        if (!formData.name.trim()) {
+            nextErrors.name = 'Name is required';
+        }
+        if (!isValidUrl(formData.avatar_url)) {
+            nextErrors.avatar_url = 'Enter a valid URL';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
         setError('');
         setSuccess('');
+        if (!validate()) {
+            setLoading(false);
+            return;
+        }
 
         try {
             const token = localStorage.getItem('token');
             await api.patch('/me', formData, token);
             setSuccess('Profile updated successfully!');
+            notify('Profile updated.', { type: 'success' });
 
             // Update local storage user info
             const user = JSON.parse(localStorage.getItem('user'));
             localStorage.setItem('user', JSON.stringify({ ...user, ...formData }));
         } catch (err) {
             setError(err.message);
+            notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
         }
     };
 
-    if (loading && !profile) return <Layout><div>Loading...</div></Layout>;
+    if (loading && !profile) {
+        return (
+            <Layout>
+                <div className="card card--wide skeleton-card" style={{ maxWidth: '600px' }}>
+                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                    <div className="skeleton skeleton-line"></div>
+                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                </div>
+            </Layout>
+        );
+    }
 
     return (
         <Layout>
@@ -74,8 +115,8 @@ const ProfilePage = () => {
 
             <div className="card animate-fade-in" style={{ maxWidth: '600px', margin: '0' }}>
                 <form onSubmit={handleSubmit}>
-                    {error && <div className="error-message" style={{ color: 'red', marginBottom: '1rem' }}>{error}</div>}
-                    {success && <div className="success-message" style={{ color: 'green', marginBottom: '1rem' }}>{success}</div>}
+                    {error && <div className="form-error">{error}</div>}
+                    {success && <div className="form-success">{success}</div>}
 
                     <div className="profile-preview" style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', marginBottom: '2rem' }}>
                         {formData.avatar_url ? (
@@ -97,6 +138,7 @@ const ProfilePage = () => {
                             name="name"
                             value={formData.name}
                             onChange={handleChange}
+                            error={errors.name}
                             required
                         />
                     </div>
@@ -121,6 +163,7 @@ const ProfilePage = () => {
                             placeholder="Link to your profile picture"
                             value={formData.avatar_url}
                             onChange={handleChange}
+                            error={errors.avatar_url}
                         />
                     </div>
 

@@ -4,6 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { signup } from '../api/auth';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const SignupPage = () => {
     const navigate = useNavigate();
@@ -13,21 +14,43 @@ const SignupPage = () => {
         password: '',
         confirmPassword: ''
     });
-    const [error, setError] = useState('');
+    const [errors, setErrors] = useState({});
+    const [formError, setFormError] = useState('');
     const [loading, setLoading] = useState(false);
+    const { notify } = useToast();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.id]: e.target.value });
     };
 
+    const validate = () => {
+        const nextErrors = {};
+        if (!formData.name.trim()) {
+            nextErrors.name = 'Name is required';
+        }
+        if (!formData.email.trim()) {
+            nextErrors.email = 'Email is required';
+        } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(formData.email)) {
+            nextErrors.email = 'Enter a valid email';
+        }
+        if (!formData.password) {
+            nextErrors.password = 'Password is required';
+        } else if (formData.password.length < 6) {
+            nextErrors.password = 'Password should be at least 6 characters';
+        }
+        if (!formData.confirmPassword) {
+            nextErrors.confirmPassword = 'Confirm your password';
+        } else if (formData.password !== formData.confirmPassword) {
+            nextErrors.confirmPassword = 'Passwords do not match';
+        }
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
-
-        if (formData.password !== formData.confirmPassword) {
-            setError('Passwords do not match');
-            return;
-        }
+        setFormError('');
+        if (!validate()) return;
 
         setLoading(true);
         try {
@@ -38,15 +61,17 @@ const SignupPage = () => {
             });
 
             if (data.error) {
-                setError(data.error);
+                setFormError(data.error);
+                notify(data.error, { type: 'error' });
             } else {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
-                console.log('Signup successful:', data);
+                notify('Account created!', { type: 'success' });
                 navigate('/');
             }
         } catch (err) {
-            setError('Something went wrong. Please try again.');
+            setFormError('Something went wrong. Please try again.');
+            notify('Something went wrong. Please try again.', { type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -61,11 +86,7 @@ const SignupPage = () => {
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    {error && (
-                        <div style={{ marginBottom: '1rem', color: '#ff4444', fontSize: '0.875rem', textAlign: 'center' }}>
-                            {error}
-                        </div>
-                    )}
+                    {formError && <div className="form-error">{formError}</div>}
                     <Input
                         label="Full Name"
                         id="name"
@@ -73,6 +94,7 @@ const SignupPage = () => {
                         placeholder="John Doe"
                         value={formData.name}
                         onChange={handleChange}
+                        error={errors.name}
                         required
                     />
 
@@ -83,6 +105,7 @@ const SignupPage = () => {
                         placeholder="name@example.com"
                         value={formData.email}
                         onChange={handleChange}
+                        error={errors.email}
                         required
                     />
 
@@ -93,6 +116,7 @@ const SignupPage = () => {
                         placeholder="••••••••"
                         value={formData.password}
                         onChange={handleChange}
+                        error={errors.password}
                         required
                     />
 
@@ -103,6 +127,7 @@ const SignupPage = () => {
                         placeholder="••••••••"
                         value={formData.confirmPassword}
                         onChange={handleChange}
+                        error={errors.confirmPassword}
                         required
                     />
 
