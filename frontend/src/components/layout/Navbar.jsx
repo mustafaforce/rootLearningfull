@@ -18,7 +18,7 @@ const Navbar = () => {
         <nav className="navbar">
             <div className="navbar-container">
                 <Link to="/" className="navbar-logo" onClick={() => setMenuOpen(false)}>
-                    Root<span>Learning</span>
+                    Freemind
                 </Link>
                 <button className="nav-toggle" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Toggle menu">
                     {menuOpen ? <X size={18} /> : <Menu size={18} />}
