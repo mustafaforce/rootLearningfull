@@ -5,7 +5,16 @@ import Button from '../ui/Button';
 
 const Navbar = () => {
     const navigate = useNavigate();
-    const user = JSON.parse(localStorage.getItem('user'));
+    const storedUser = localStorage.getItem('user');
+    let user = null;
+    if (storedUser) {
+        try {
+            user = JSON.parse(storedUser);
+        } catch {
+            user = null;
+        }
+    }
+    const userInitial = user?.name?.charAt(0)?.toUpperCase() || '?';
     const [menuOpen, setMenuOpen] = useState(false);
     const [theme, setTheme] = useState(() => {
         const current = document.documentElement.getAttribute('data-theme');
@@ -54,7 +63,7 @@ const Navbar = () => {
                                 <img src={user.avatar_url} alt={user.name} className="nav-avatar" />
                             ) : (
                                 <div className="nav-avatar-placeholder">
-                                    {user?.name?.charAt(0).toUpperCase()}
+                                    {userInitial}
                                 </div>
                             )}
                             <span className="nav-username">{user?.name}</span>

@@ -10,6 +10,7 @@ const HomePage = () => {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('All');
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -49,23 +50,33 @@ const HomePage = () => {
         });
     }, [posts]);
 
-    const stats = useMemo(() => {
-        const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
-        const categoryCounts = posts.reduce((acc, post) => {
-            if (!post.category) return acc;
-            acc[post.category] = (acc[post.category] || 0) + 1;
+    const categories = useMemo(() => {
+        const counts = posts.reduce((acc, post) => {
+            const category = post.category?.trim();
+            if (!category) return acc;
+            acc[category] = (acc[category] || 0) + 1;
             return acc;
         }, {});
-        const topCategories = Object.entries(categoryCounts)
+        return Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
-            .slice(0, 4);
+            .map(([category, count]) => ({ category, count }));
+    }, [posts]);
+
+    const filteredPosts = useMemo(() => {
+        if (selectedCategory === 'All') return orderedPosts;
+        return orderedPosts.filter((post) => post.category === selectedCategory);
+    }, [orderedPosts, selectedCategory]);
+
+    const stats = useMemo(() => {
+        const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
+        const topCategories = categories.slice(0, 4);
         return {
             totalStars,
-            categoriesCount: Object.keys(categoryCounts).length,
+            categoriesCount: categories.length,
             topCategories,
             recentPosts: orderedPosts.slice(0, 3)
         };
-    }, [orderedPosts, posts]);
+    }, [categories, orderedPosts, posts]);
 
     return (
         <Layout>
@@ -107,11 +118,53 @@ const HomePage = () => {
                             </Link>
                         </div>
                     ) : (
-                        <div className="feed-list">
-                            {orderedPosts.map(post => (
-                                <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
-                            ))}
-                        </div>
+                        <>
+                            <div className="feed-filters">
+                                <span className="feed-filter-label">Categories</span>
+                                <button
+                                    type="button"
+                                    className={`filter-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                                    onClick={() => setSelectedCategory('All')}
+                                >
+                                    All ({posts.length})
+                                </button>
+                                {categories.map(({ category, count }) => (
+                                    <button
+                                        key={category}
+                                        type="button"
+                                        className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
+                                        onClick={() => setSelectedCategory(category)}
+                                    >
+                                        {category} ({count})
+                                    </button>
+                                ))}
+                            </div>
+                            {filteredPosts.length === 0 ? (
+                                <div className="empty-state">
+                                    <Sparkles className="empty-state-icon" />
+                                    <h3 className="empty-state-title">No races in {selectedCategory}</h3>
+                                    <p className="empty-state-text">Try another category or start a new race.</p>
+                                    <div className="feed-empty-actions">
+                                        <button
+                                            type="button"
+                                            className="filter-chip"
+                                            onClick={() => setSelectedCategory('All')}
+                                        >
+                                            View all
+                                        </button>
+                                        <Link to="/posts/new">
+                                            <Button variant="secondary">Create a Post</Button>
+                                        </Link>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="feed-list">
+                                    {filteredPosts.map(post => (
+                                        <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                    ))}
+                                </div>
+                            )}
+                        </>
                     )}
                 </section>
 
@@ -136,7 +189,7 @@ const HomePage = () => {
                         <h3 className="feed-panel-title">Top Categories</h3>
                         {stats.topCategories.length ? (
                             <div className="feed-tag-list">
-                                {stats.topCategories.map(([category, count]) => (
+                                {stats.topCategories.map(({ category, count }) => (
                                     <span key={category} className="post-chip">
                                         {category} · {count}
                                     </span>

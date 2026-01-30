@@ -211,6 +211,52 @@
   gap: 1rem;
 }
 
+.feed-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.feed-filter-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  margin-right: 0.25rem;
+}
+
+.filter-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted-foreground);
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.filter-chip:hover {
+  border-color: var(--brand-600);
+  color: var(--foreground);
+}
+
+.filter-chip.active {
+  border-color: var(--brand-600);
+  color: #ffffff;
+  background: var(--brand-600);
+}
+
+.feed-empty-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 1rem;
+}
+
 .feed-skeleton {
   border: 1px solid var(--border);
   border-radius: var(--radius);
