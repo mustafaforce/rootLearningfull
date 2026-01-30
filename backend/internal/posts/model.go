@@ -13,6 +13,7 @@ type Post struct {
 	SourceURL    string    `json:"source_url"`
 	CoverURL     string    `json:"cover_url"`
 	EpisodeCount int       `json:"episode_count"`
+	Category     string    `json:"category"`
 	StarCount    int       `json:"star_count"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
@@ -25,4 +26,5 @@ type CreatePostRequest struct {
 	SourceURL    string `json:"source_url" binding:"required"`
 	CoverURL     string `json:"cover_url"`
 	EpisodeCount int    `json:"episode_count" binding:"required"`
+	Category     string `json:"category"`
 }

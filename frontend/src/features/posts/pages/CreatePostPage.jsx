@@ -17,7 +17,8 @@ const CreatePostPage = () => {
         source_type: 'other',
         source_url: '',
         cover_url: '',
-        episode_count: ''
+        episode_count: '',
+        category: ''
     });
     const { notify } = useToast();
 
@@ -39,6 +40,9 @@ const CreatePostPage = () => {
         const nextErrors = {};
         if (!formData.title.trim()) {
             nextErrors.title = 'Title is required';
+        }
+        if (!formData.category.trim()) {
+            nextErrors.category = 'Category is required';
         }
         const episodeCount = Number(formData.episode_count);
         if (!Number.isFinite(episodeCount) || episodeCount <= 0) {
@@ -118,6 +122,35 @@ const CreatePostPage = () => {
                             error={errors.episode_count}
                             required
                         />
+                    </div>
+
+                    <div className="form-group">
+                        <label className="label">Category</label>
+                        <Input
+                            name="category"
+                            list="category-options"
+                            placeholder="e.g., Programming, Design, Marketing"
+                            value={formData.category}
+                            onChange={handleChange}
+                            error={errors.category}
+                            required
+                        />
+                        <datalist id="category-options">
+                            <option value="Programming" />
+                            <option value="Data Science" />
+                            <option value="AI & Machine Learning" />
+                            <option value="Web Development" />
+                            <option value="Mobile Development" />
+                            <option value="Design" />
+                            <option value="Product Management" />
+                            <option value="Business" />
+                            <option value="Marketing" />
+                            <option value="Finance" />
+                            <option value="Health & Fitness" />
+                            <option value="Personal Development" />
+                            <option value="Language Learning" />
+                            <option value="Music" />
+                        </datalist>
                     </div>
 
                     <div className="form-group">

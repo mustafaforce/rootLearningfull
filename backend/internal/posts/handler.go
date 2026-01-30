@@ -3,6 +3,7 @@ package posts
 import (
 	"net/http"
 	"strconv"
+	"log"
 
 	"github.com/gin-gonic/gin"
 )
@@ -38,6 +39,7 @@ func (h *Handler) List(c *gin.Context) {
 
 	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset)
 	if err != nil {
+		log.Printf("posts list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})
 		return
 	}

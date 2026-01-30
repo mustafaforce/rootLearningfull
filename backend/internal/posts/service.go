@@ -24,6 +24,7 @@ func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostReq
 		SourceURL:    req.SourceURL,
 		CoverURL:     req.CoverURL,
 		EpisodeCount: req.EpisodeCount,
+		Category:     req.Category,
 	}
 	if post.SourceType == "" {
 		post.SourceType = "other"
