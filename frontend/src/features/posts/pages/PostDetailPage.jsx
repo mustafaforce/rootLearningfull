@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ListVideo } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
@@ -21,6 +21,8 @@ const PostDetailPage = () => {
     const [progressLoading, setProgressLoading] = useState(true);
     const [statusByEpisode, setStatusByEpisode] = useState({});
     const [isStarring, setIsStarring] = useState(false);
+    const [isCelebrating, setIsCelebrating] = useState(false);
+    const celebrationTimer = useRef(null);
     const { notify } = useToast();
 
     // New episode form
@@ -57,6 +59,24 @@ const PostDetailPage = () => {
 
         fetchData();
     }, [id, currentUser.id]);
+
+    useEffect(() => {
+        return () => {
+            if (celebrationTimer.current) {
+                clearTimeout(celebrationTimer.current);
+            }
+        };
+    }, []);
+
+    const triggerCelebration = () => {
+        if (celebrationTimer.current) {
+            clearTimeout(celebrationTimer.current);
+        }
+        setIsCelebrating(true);
+        celebrationTimer.current = setTimeout(() => {
+            setIsCelebrating(false);
+        }, 700);
+    };
 
     const refreshProgress = async () => {
         try {
@@ -139,6 +159,9 @@ const PostDetailPage = () => {
                 star_count: result.star_count,
                 starred: result.starred
             }));
+            if (result.starred) {
+                triggerCelebration();
+            }
             notify(result.starred ? 'Star added.' : 'Star removed.', { type: 'success' });
         } catch (err) {
             notify(err.message, { type: 'error' });
@@ -191,15 +214,19 @@ const PostDetailPage = () => {
                         )}
                         <button
                             type="button"
-                            className={`post-stars ${isStarred ? 'is-starred' : ''}`}
+                            className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
                             onClick={handleToggleStar}
                             disabled={isStarring}
                             aria-label={`${starCount} stars`}
                         >
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                                <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
-                            </svg>
-                            <span>{starCount}</span>
+                            <span className="star-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                                </svg>
+                            </span>
+                            <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
+                            <span className="star-count">{starCount}</span>
+                            <span className="confetti-burst" aria-hidden="true"></span>
                         </button>
                         {isOwner && (
                             <Button variant="secondary" onClick={() => setShowAddEpisode(!showAddEpisode)}>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 const PostCard = ({ post, onStarToggle }) => {
@@ -6,10 +6,30 @@ const PostCard = ({ post, onStarToggle }) => {
     const starCount = post.star_count ?? post.stars ?? 0;
     const [isStarred, setIsStarred] = useState(Boolean(post.starred));
     const [isStarring, setIsStarring] = useState(false);
+    const [isCelebrating, setIsCelebrating] = useState(false);
+    const celebrationTimer = useRef(null);
 
     useEffect(() => {
         setIsStarred(Boolean(post.starred));
     }, [post.starred]);
+
+    useEffect(() => {
+        return () => {
+            if (celebrationTimer.current) {
+                clearTimeout(celebrationTimer.current);
+            }
+        };
+    }, []);
+
+    const triggerCelebration = () => {
+        if (celebrationTimer.current) {
+            clearTimeout(celebrationTimer.current);
+        }
+        setIsCelebrating(true);
+        celebrationTimer.current = setTimeout(() => {
+            setIsCelebrating(false);
+        }, 700);
+    };
 
     const handleStarClick = async (event) => {
         event.preventDefault();
@@ -21,6 +41,9 @@ const PostCard = ({ post, onStarToggle }) => {
             const result = await onStarToggle(post.id);
             if (result && typeof result.starred === 'boolean') {
                 setIsStarred(result.starred);
+                if (result.starred) {
+                    triggerCelebration();
+                }
             }
         } catch (err) {
             // Keep the UI stable if the request fails.
@@ -74,15 +97,19 @@ const PostCard = ({ post, onStarToggle }) => {
                 <div className="post-footer">
                     <button
                         type="button"
-                        className={`post-stars ${isStarred ? 'is-starred' : ''}`}
+                        className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
                         onClick={handleStarClick}
                         disabled={isStarring || !onStarToggle}
                         aria-label={`${starCount} stars`}
                     >
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                            <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
-                        </svg>
-                        <span>{starCount}</span>
+                        <span className="star-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                            </svg>
+                        </span>
+                        <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
+                        <span className="star-count">{starCount}</span>
+                        <span className="confetti-burst" aria-hidden="true"></span>
                     </button>
                     {currentUser?.id === post.owner_user_id && (
                         <Link to={`/posts/${post.id}/edit`} className="post-edit-link" onClick={(event) => event.stopPropagation()}>
