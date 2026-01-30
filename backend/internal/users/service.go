@@ -16,6 +16,10 @@ func NewService(repo *Repository) *Service {
 }
 
 func (s *Service) GetProfile(ctx context.Context, id int) (*UserProfile, error) {
+	return s.GetProfileForViewer(ctx, id, id)
+}
+
+func (s *Service) GetProfileForViewer(ctx context.Context, id int, viewerID int) (*UserProfile, error) {
 	user, err := s.repo.GetByID(ctx, id)
 	if err != nil {
 		return nil, err
@@ -39,6 +43,14 @@ func (s *Service) GetProfile(ctx context.Context, id int) (*UserProfile, error) 
 	user.FollowersCount = followers
 	user.FollowingCount = following
 	user.SharedRaces = races
+
+	if viewerID != 0 && viewerID != id {
+		isFollowing, err := s.repo.IsFollowing(ctx, viewerID, id)
+		if err != nil {
+			return nil, err
+		}
+		user.IsFollowing = isFollowing
+	}
 	return user, nil
 }
 

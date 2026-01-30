@@ -17,7 +17,22 @@ func NewHandler(service *Service) *Handler {
 
 func (h *Handler) GetMe(c *gin.Context) {
 	userID := c.MustGet("user_id").(int)
-	user, err := h.service.GetProfile(c.Request.Context(), userID)
+	user, err := h.service.GetProfileForViewer(c.Request.Context(), userID, userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user profile"})
+		return
+	}
+	c.JSON(http.StatusOK, user)
+}
+
+func (h *Handler) GetUserByID(c *gin.Context) {
+	viewerID := c.MustGet("user_id").(int)
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+	user, err := h.service.GetProfileForViewer(c.Request.Context(), userID, viewerID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch user profile"})
 		return

@@ -7,6 +7,7 @@ import CreatePostPage from './features/posts/pages/CreatePostPage';
 import PostDetailPage from './features/posts/pages/PostDetailPage';
 import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
+import UserProfilePage from './features/users/pages/UserProfilePage';
 import { ToastProvider } from './components/ui/ToastProvider';
 
 const ProtectedRoute = ({ children }) => {
@@ -78,14 +79,22 @@ function App() {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/users/:id"
+          element={
+            <ProtectedRoute>
+              <UserProfilePage />
+            </ProtectedRoute>
+          }
+        />
         </Routes>
       </ToastProvider>
     </Router>

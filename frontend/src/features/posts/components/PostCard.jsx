@@ -43,6 +43,18 @@ const PostCard = ({ post, onStarToggle }) => {
                 <div className="post-meta">
                     <span className="post-date">{new Date(post.created_at).toLocaleDateString()}</span>
                 </div>
+                <div className="post-owner">
+                    <Link to={`/users/${post.owner_user_id}`} className="post-owner-link" onClick={(event) => event.stopPropagation()}>
+                        {post.owner_avatar_url ? (
+                            <img src={post.owner_avatar_url} alt={post.owner_name} />
+                        ) : (
+                            <div className="post-owner-avatar-placeholder">
+                                {post.owner_name?.charAt(0)?.toUpperCase() || 'U'}
+                            </div>
+                        )}
+                        <span>{post.owner_name || 'Unknown'}</span>
+                    </Link>
+                </div>
                 <Link to={`/posts/${post.id}`}>
                     <h3 className="post-title-link">{post.title}</h3>
                 </Link>

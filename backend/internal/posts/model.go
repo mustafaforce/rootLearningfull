@@ -5,6 +5,8 @@ import "time"
 type Post struct {
 	ID           int       `json:"id"`
 	OwnerUserID  int       `json:"owner_user_id"`
+	OwnerName    string    `json:"owner_name"`
+	OwnerAvatar  *string   `json:"owner_avatar_url"`
 	Title        string    `json:"title"`
 	Description  string    `json:"description"`
 	SourceType   string    `json:"source_type"`

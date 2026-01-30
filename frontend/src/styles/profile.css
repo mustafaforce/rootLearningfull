@@ -89,6 +89,10 @@
   gap: 1.5rem;
 }
 
+.profile-actions {
+  margin-left: auto;
+}
+
 .profile-stat-value {
   display: block;
   font-size: 1.1rem;
@@ -200,6 +204,10 @@
 
   .profile-stats {
     gap: 1rem;
+  }
+
+  .profile-actions {
+    margin-left: 0;
   }
 
   .shared-races-grid {

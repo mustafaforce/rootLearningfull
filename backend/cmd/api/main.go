@@ -78,6 +78,9 @@ func main() {
 			userGroup.DELETE("/links/:linkId", userHandler.DeleteLink)
 		}
 
+		// Public user profile (authenticated)
+		api.GET("/users/:id", middleware.AuthMiddleware(), userHandler.GetUserByID)
+
 		// Posts routes
 		postsGroup := api.Group("/posts")
 		{

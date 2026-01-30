@@ -118,3 +118,11 @@ func (r *Repository) Unfollow(ctx context.Context, followerID, followingID int) 
 	_, err := r.db.ExecContext(ctx, "DELETE FROM user_follows WHERE follower_id = ? AND following_id = ?", followerID, followingID)
 	return err
 }
+
+func (r *Repository) IsFollowing(ctx context.Context, followerID, followingID int) (bool, error) {
+	var count int
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM user_follows WHERE follower_id = ? AND following_id = ?", followerID, followingID).Scan(&count); err != nil {
+		return false, err
+	}
+	return count > 0, nil
+}

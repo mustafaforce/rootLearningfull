@@ -12,6 +12,7 @@ type UserProfile struct {
 	Links          []UserLink   `json:"links"`
 	FollowersCount int          `json:"followers_count"`
 	FollowingCount int          `json:"following_count"`
+	IsFollowing    bool         `json:"is_following"`
 	SharedRaces    []SharedRace `json:"shared_races"`
 	CreatedAt      time.Time    `json:"created_at"`
 }
