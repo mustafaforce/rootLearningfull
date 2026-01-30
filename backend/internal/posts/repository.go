@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"root-learning-backend/internal/database"
+	"strings"
 )
 
 type Repository struct {
@@ -76,16 +77,42 @@ func (r *Repository) Update(ctx context.Context, postID int, req *UpdatePostRequ
 	return err
 }
 
-func (r *Repository) List(ctx context.Context, limit, offset int) ([]Post, error) {
-	query := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
+func (r *Repository) List(ctx context.Context, limit, offset int, query, category string) ([]Post, error) {
+	baseQuery := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,
 	                 COALESCE(lp.category, '') AS category,
 	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
 	                 lp.created_at, lp.updated_at
 			  FROM learning_posts lp
-			  JOIN users u ON u.id = lp.owner_user_id
-			  ORDER BY lp.created_at DESC LIMIT ? OFFSET ?`
-	rows, err := r.db.QueryContext(ctx, query, limit, offset)
+			  JOIN users u ON u.id = lp.owner_user_id`
+
+	var conditions []string
+	var args []interface{}
+	if strings.TrimSpace(category) != "" {
+		conditions = append(conditions, "lp.category = ?")
+		args = append(args, category)
+	}
+
+	normalizedQuery := strings.TrimSpace(query)
+	if normalizedQuery != "" {
+		if len([]rune(normalizedQuery)) < 3 {
+			searchValue := "%" + strings.ToLower(normalizedQuery) + "%"
+			conditions = append(conditions, "(LOWER(lp.title) LIKE ? OR LOWER(lp.category) LIKE ? OR LOWER(lp.description) LIKE ? OR LOWER(u.name) LIKE ?)")
+			args = append(args, searchValue, searchValue, searchValue, searchValue)
+		} else {
+			conditions = append(conditions, "(MATCH(lp.title, lp.category, lp.description) AGAINST (? IN NATURAL LANGUAGE MODE) OR MATCH(u.name) AGAINST (? IN NATURAL LANGUAGE MODE))")
+			args = append(args, normalizedQuery, normalizedQuery)
+		}
+	}
+
+	if len(conditions) > 0 {
+		baseQuery += " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	baseQuery += " ORDER BY lp.created_at DESC LIMIT ? OFFSET ?"
+	args = append(args, limit, offset)
+
+	rows, err := r.db.QueryContext(ctx, baseQuery, args...)
 	if err != nil {
 		return nil, err
 	}

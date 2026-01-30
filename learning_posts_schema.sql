@@ -13,8 +13,8 @@ CREATE TABLE IF NOT EXISTS learning_posts (
     category VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX (owner_user_id),
+    INDEX idx_learning_posts_category (category),
+    FULLTEXT INDEX ft_learning_posts (title, category, description),
     FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE
 );
-
--- Migration for existing databases
-ALTER TABLE learning_posts ADD COLUMN category VARCHAR(100);

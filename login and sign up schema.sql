@@ -13,5 +13,6 @@ CREATE TABLE IF NOT EXISTS users (
     bio TEXT,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    INDEX (email)
+    INDEX (email),
+    FULLTEXT INDEX ft_users_name (name)
 );
