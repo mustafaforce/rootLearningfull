@@ -60,3 +60,24 @@ func (h *Handler) GetByID(c *gin.Context) {
 
 	c.JSON(http.StatusOK, post)
 }
+
+func (h *Handler) ToggleStar(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	starred, starCount, err := h.service.ToggleStar(c.Request.Context(), postID, userID)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update star"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"starred": starred, "star_count": starCount})
+}

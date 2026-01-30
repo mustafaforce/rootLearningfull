@@ -82,6 +82,7 @@ func main() {
 			postsGroup.GET("", postHandler.List)
 			postsGroup.GET("/:id", postHandler.GetByID)
 			postsGroup.POST("", middleware.AuthMiddleware(), postHandler.Create)
+			postsGroup.POST("/:id/star", middleware.AuthMiddleware(), postHandler.ToggleStar)
 
 			// Episodes nested under posts
 			episodesGroup := postsGroup.Group("/:id/episodes")

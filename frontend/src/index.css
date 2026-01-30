@@ -378,6 +378,32 @@ input {
   margin-top: auto;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.post-stars {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #f59e0b;
+}
+
+.post-stars.is-starred {
+  color: #fbbf24;
+}
+
+.post-stars:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .view-link {

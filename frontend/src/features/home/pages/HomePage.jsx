@@ -26,6 +26,20 @@ const HomePage = () => {
         fetchPosts();
     }, []);
 
+    const handleToggleStar = async (postId) => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('Please log in to star posts');
+        }
+        const result = await api.post(`/posts/${postId}/star`, {}, token);
+        setPosts((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, star_count: result.star_count, starred: result.starred }
+                : post
+        )));
+        return result;
+    };
+
     return (
         <Layout>
             <div className="page-header">
@@ -57,7 +71,7 @@ const HomePage = () => {
             ) : (
                 <div className="grid grid-cols-3">
                     {posts.map(post => (
-                        <PostCard key={post.id} post={post} />
+                        <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
                     ))}
                 </div>
             )}

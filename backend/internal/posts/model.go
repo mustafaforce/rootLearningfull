@@ -11,6 +11,7 @@ type Post struct {
 	SourceURL   string    `json:"source_url"`
 	CoverURL    string    `json:"cover_url"`
 	Visibility  string    `json:"visibility"`
+	StarCount   int       `json:"star_count"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 }

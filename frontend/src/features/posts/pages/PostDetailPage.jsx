@@ -18,6 +18,7 @@ const PostDetailPage = () => {
     const [progressError, setProgressError] = useState('');
     const [progressLoading, setProgressLoading] = useState(true);
     const [statusByEpisode, setStatusByEpisode] = useState({});
+    const [isStarring, setIsStarring] = useState(false);
 
     // New episode form
     const [newEpisode, setNewEpisode] = useState({
@@ -116,9 +117,34 @@ const PostDetailPage = () => {
         }
     };
 
+    const handleToggleStar = async () => {
+        try {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Please log in to star posts');
+                return;
+            }
+            if (isStarring) return;
+            setIsStarring(true);
+            const result = await api.post(`/posts/${id}/star`, {}, token);
+            setPost((prev) => ({
+                ...prev,
+                star_count: result.star_count,
+                starred: result.starred
+            }));
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setIsStarring(false);
+        }
+    };
+
     if (loading) return <Layout><div className="animate-pulse">Loading...</div></Layout>;
     if (error) return <Layout><div className="error">{error}</div></Layout>;
     if (!post) return <Layout><div>Post not found</div></Layout>;
+
+    const starCount = post.star_count ?? post.stars ?? 0;
+    const isStarred = Boolean(post.starred);
 
     return (
         <Layout>
@@ -131,10 +157,22 @@ const PostDetailPage = () => {
                     <h1 className="page-title" style={{ marginTop: '0.5rem' }}>{post.title}</h1>
                     <p className="post-detail-description">{post.description}</p>
 
-                    <div className="post-detail-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
+                    <div className="post-detail-actions" style={{ marginTop: '2rem', display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
                         <Button onClick={handleJoinToggle}>
                             {progress?.me?.joined ? 'Leave Race' : 'Join Race'}
                         </Button>
+                        <button
+                            type="button"
+                            className={`post-stars ${isStarred ? 'is-starred' : ''}`}
+                            onClick={handleToggleStar}
+                            disabled={isStarring}
+                            aria-label={`${starCount} stars`}
+                        >
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                            </svg>
+                            <span>{starCount}</span>
+                        </button>
                         {isOwner && (
                             <Button variant="secondary" onClick={() => setShowAddEpisode(!showAddEpisode)}>
                                 {showAddEpisode ? 'Cancel' : 'Add Episode'}

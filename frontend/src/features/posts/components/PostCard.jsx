@@ -1,7 +1,33 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-const PostCard = ({ post }) => {
+const PostCard = ({ post, onStarToggle }) => {
+    const starCount = post.star_count ?? post.stars ?? 0;
+    const [isStarred, setIsStarred] = useState(Boolean(post.starred));
+    const [isStarring, setIsStarring] = useState(false);
+
+    useEffect(() => {
+        setIsStarred(Boolean(post.starred));
+    }, [post.starred]);
+
+    const handleStarClick = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!onStarToggle || isStarring) return;
+
+        try {
+            setIsStarring(true);
+            const result = await onStarToggle(post.id);
+            if (result && typeof result.starred === 'boolean') {
+                setIsStarred(result.starred);
+            }
+        } catch (err) {
+            // Keep the UI stable if the request fails.
+        } finally {
+            setIsStarring(false);
+        }
+    };
+
     return (
         <div className="card post-card animate-fade-in" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <Link to={`/posts/${post.id}`}>
@@ -23,6 +49,18 @@ const PostCard = ({ post }) => {
                 </Link>
                 <p className="post-description">{post.description}</p>
                 <div className="post-footer">
+                    <button
+                        type="button"
+                        className={`post-stars ${isStarred ? 'is-starred' : ''}`}
+                        onClick={handleStarClick}
+                        disabled={isStarring || !onStarToggle}
+                        aria-label={`${starCount} stars`}
+                    >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                            <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                        </svg>
+                        <span>{starCount}</span>
+                    </button>
                     <Link to={`/posts/${post.id}`} className="view-link">
                         View Race
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
