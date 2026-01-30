@@ -15,9 +15,9 @@ func NewRepository() *Repository {
 }
 
 func (r *Repository) Create(ctx context.Context, post *Post) error {
-	query := `INSERT INTO learning_posts (owner_user_id, title, description, source_type, source_url, cover_url, visibility) 
+	query := `INSERT INTO learning_posts (owner_user_id, title, description, source_type, source_url, cover_url, episode_count) 
 			  VALUES (?, ?, ?, ?, ?, ?, ?)`
-	result, err := r.db.ExecContext(ctx, query, post.OwnerUserID, post.Title, post.Description, post.SourceType, post.SourceURL, post.CoverURL, post.Visibility)
+	result, err := r.db.ExecContext(ctx, query, post.OwnerUserID, post.Title, post.Description, post.SourceType, post.SourceURL, post.CoverURL, post.EpisodeCount)
 	if err != nil {
 		return err
 	}
@@ -63,10 +63,11 @@ func (r *Repository) CountStars(ctx context.Context, postID int) (int, error) {
 }
 
 func (r *Repository) List(ctx context.Context, limit, offset int) ([]Post, error) {
-	query := `SELECT lp.id, lp.owner_user_id, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url, lp.visibility,
+	query := `SELECT lp.id, lp.owner_user_id, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
+	                 lp.episode_count,
 	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
 	                 lp.created_at, lp.updated_at
-			  FROM learning_posts lp WHERE lp.visibility = 'public' ORDER BY lp.created_at DESC LIMIT ? OFFSET ?`
+			  FROM learning_posts lp ORDER BY lp.created_at DESC LIMIT ? OFFSET ?`
 	rows, err := r.db.QueryContext(ctx, query, limit, offset)
 	if err != nil {
 		return nil, err
@@ -76,7 +77,7 @@ func (r *Repository) List(ctx context.Context, limit, offset int) ([]Post, error
 	var posts []Post
 	for rows.Next() {
 		var p Post
-		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.Visibility, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
+		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -86,14 +87,15 @@ func (r *Repository) List(ctx context.Context, limit, offset int) ([]Post, error
 }
 
 func (r *Repository) GetByID(ctx context.Context, id int) (*Post, error) {
-	query := `SELECT lp.id, lp.owner_user_id, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url, lp.visibility,
+	query := `SELECT lp.id, lp.owner_user_id, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
+	                 lp.episode_count,
 	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
 	                 lp.created_at, lp.updated_at
 			  FROM learning_posts lp WHERE lp.id = ?`
 	row := r.db.QueryRowContext(ctx, query, id)
 
 	var p Post
-	err := row.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.Visibility, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
+	err := row.Scan(&p.ID, &p.OwnerUserID, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}

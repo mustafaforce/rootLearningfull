@@ -177,10 +177,6 @@ const PostDetailPage = () => {
         <Layout>
             <div className="post-detail-header animate-fade-in">
                 <div className="post-detail-main">
-                    <div className="post-badge-row">
-                        <span className={`post-badge ${post.source_type}`}>{post.source_type}</span>
-                        <span className="post-visibility-badge">{post.visibility}</span>
-                    </div>
                     <h1 className="page-title" style={{ marginTop: '0.5rem' }}>{post.title}</h1>
                     <p className="post-detail-description">{post.description}</p>
 

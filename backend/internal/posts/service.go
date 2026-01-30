@@ -17,16 +17,13 @@ func NewService(repo *Repository) *Service {
 
 func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostRequest) (*Post, error) {
 	post := &Post{
-		OwnerUserID: ownerID,
-		Title:       req.Title,
-		Description: req.Description,
-		SourceType:  req.SourceType,
-		SourceURL:   req.SourceURL,
-		CoverURL:    req.CoverURL,
-		Visibility:  req.Visibility,
-	}
-	if post.Visibility == "" {
-		post.Visibility = "public"
+		OwnerUserID:  ownerID,
+		Title:        req.Title,
+		Description:  req.Description,
+		SourceType:   req.SourceType,
+		SourceURL:    req.SourceURL,
+		CoverURL:     req.CoverURL,
+		EpisodeCount: req.EpisodeCount,
 	}
 	if post.SourceType == "" {
 		post.SourceType = "other"

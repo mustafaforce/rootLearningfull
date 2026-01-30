@@ -14,10 +14,10 @@ const CreatePostPage = () => {
     const [formData, setFormData] = useState({
         title: '',
         description: '',
-        source_type: 'youtube',
+        source_type: 'other',
         source_url: '',
         cover_url: '',
-        visibility: 'public'
+        episode_count: ''
     });
     const { notify } = useToast();
 
@@ -40,7 +40,13 @@ const CreatePostPage = () => {
         if (!formData.title.trim()) {
             nextErrors.title = 'Title is required';
         }
-        if (!isValidUrl(formData.source_url)) {
+        const episodeCount = Number(formData.episode_count);
+        if (!Number.isFinite(episodeCount) || episodeCount <= 0) {
+            nextErrors.episode_count = 'Episode count must be at least 1';
+        }
+        if (!formData.source_url.trim()) {
+            nextErrors.source_url = 'Source URL is required';
+        } else if (!isValidUrl(formData.source_url)) {
             nextErrors.source_url = 'Enter a valid URL';
         }
         if (!isValidUrl(formData.cover_url)) {
@@ -61,7 +67,10 @@ const CreatePostPage = () => {
 
         try {
             const token = localStorage.getItem('token');
-            const response = await api.post('/posts', formData, token);
+            const response = await api.post('/posts', {
+                ...formData,
+                episode_count: Number(formData.episode_count)
+            }, token);
             notify('Race created!', { type: 'success' });
             navigate(`/posts/${response.id}`);
         } catch (err) {
@@ -98,6 +107,20 @@ const CreatePostPage = () => {
                     </div>
 
                     <div className="form-group">
+                        <label className="label">Episode Count</label>
+                        <Input
+                            name="episode_count"
+                            type="number"
+                            min="1"
+                            placeholder="e.g., 24"
+                            value={formData.episode_count}
+                            onChange={handleChange}
+                            error={errors.episode_count}
+                            required
+                        />
+                    </div>
+
+                    <div className="form-group">
                         <label className="label">Description</label>
                         <textarea
                             name="description"
@@ -111,34 +134,6 @@ const CreatePostPage = () => {
                         {errors.description && <span className="error-text">{errors.description}</span>}
                     </div>
 
-                    <div className="grid grid-cols-2" style={{ gap: '1.25rem' }}>
-                        <div className="form-group">
-                            <label className="label">Source Platform</label>
-                            <select
-                                name="source_type"
-                                className="input"
-                                value={formData.source_type}
-                                onChange={handleChange}
-                            >
-                                <option value="youtube">YouTube</option>
-                                <option value="udemy">Udemy</option>
-                                <option value="other">Other</option>
-                            </select>
-                        </div>
-                        <div className="form-group">
-                            <label className="label">Visibility</label>
-                            <select
-                                name="visibility"
-                                className="input"
-                                value={formData.visibility}
-                                onChange={handleChange}
-                            >
-                                <option value="public">Public</option>
-                                <option value="unlisted">Unlisted</option>
-                            </select>
-                        </div>
-                    </div>
-
                     <div className="form-group">
                         <label className="label">Source URL</label>
                         <Input
@@ -147,6 +142,7 @@ const CreatePostPage = () => {
                             value={formData.source_url}
                             onChange={handleChange}
                             error={errors.source_url}
+                            required
                         />
                     </div>
 

@@ -8,7 +8,8 @@ CREATE TABLE IF NOT EXISTS learning_posts (
     source_type ENUM('youtube', 'udemy', 'other') DEFAULT 'other',
     source_url VARCHAR(255),
     cover_url VARCHAR(255),
-    visibility ENUM('public', 'unlisted') DEFAULT 'public',
+    -- visibility removed; all posts are public
+    episode_count INT NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     FOREIGN KEY (owner_user_id) REFERENCES users(id) ON DELETE CASCADE

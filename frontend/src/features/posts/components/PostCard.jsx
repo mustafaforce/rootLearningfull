@@ -35,19 +35,29 @@ const PostCard = ({ post, onStarToggle }) => {
                     <img src={post.cover_url} alt={post.title} className="post-cover" />
                 ) : (
                     <div className="post-cover-placeholder">
-                        {post.source_type?.toUpperCase()}
+                        {post.title?.charAt(0)?.toUpperCase() || 'RL'}
                     </div>
                 )}
             </Link>
             <div className="post-content" style={{ padding: '1.5rem' }}>
                 <div className="post-meta">
-                    <span className={`post-badge ${post.source_type}`}>{post.source_type}</span>
                     <span className="post-date">{new Date(post.created_at).toLocaleDateString()}</span>
                 </div>
                 <Link to={`/posts/${post.id}`}>
                     <h3 className="post-title-link">{post.title}</h3>
                 </Link>
                 <p className="post-description">{post.description}</p>
+                {post.source_url && (
+                    <a
+                        className="post-source-link"
+                        href={post.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(event) => event.stopPropagation()}
+                    >
+                        Visit source
+                    </a>
+                )}
                 <div className="post-footer">
                     <button
                         type="button"
