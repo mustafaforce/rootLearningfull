@@ -30,7 +30,7 @@ const SignupPage = () => {
         }
         if (!formData.email.trim()) {
             nextErrors.email = 'Email is required';
-        } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(formData.email)) {
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
             nextErrors.email = 'Enter a valid email';
         }
         if (!formData.password) {

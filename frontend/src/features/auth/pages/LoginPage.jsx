@@ -19,7 +19,7 @@ const LoginPage = () => {
         const nextErrors = {};
         if (!email.trim()) {
             nextErrors.email = 'Email is required';
-        } else if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             nextErrors.email = 'Enter a valid email';
         }
 

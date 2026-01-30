@@ -74,6 +74,8 @@ func main() {
 		{
 			userGroup.GET("", userHandler.GetMe)
 			userGroup.PATCH("", userHandler.UpdateMe)
+			userGroup.POST("/links", userHandler.CreateLink)
+			userGroup.DELETE("/links/:linkId", userHandler.DeleteLink)
 		}
 
 		// Posts routes
@@ -109,6 +111,10 @@ func main() {
 		api.POST("/comments/:commentId/replies", middleware.AuthMiddleware(), commentHandler.CreateReply)
 		api.POST("/comments/:commentId/vote", middleware.AuthMiddleware(), commentHandler.Vote)
 		api.DELETE("/comments/:commentId", middleware.AuthMiddleware(), commentHandler.Delete)
+
+		// Follow routes
+		api.POST("/users/:id/follow", middleware.AuthMiddleware(), userHandler.FollowUser)
+		api.DELETE("/users/:id/follow", middleware.AuthMiddleware(), userHandler.UnfollowUser)
 	}
 
 	// Health check

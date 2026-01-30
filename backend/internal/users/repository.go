@@ -15,11 +15,11 @@ func NewRepository() *Repository {
 }
 
 func (r *Repository) GetByID(ctx context.Context, id int) (*UserProfile, error) {
-	query := `SELECT id, name, email, avatar_url, bio, created_at FROM users WHERE id = ?`
+	query := `SELECT id, name, email, avatar_url, cover_url, bio, created_at FROM users WHERE id = ?`
 	row := r.db.QueryRowContext(ctx, query, id)
 
 	var user UserProfile
-	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.Bio, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.CoverURL, &user.Bio, &user.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -27,7 +27,94 @@ func (r *Repository) GetByID(ctx context.Context, id int) (*UserProfile, error) 
 }
 
 func (r *Repository) Update(ctx context.Context, id int, req *UpdateProfileRequest) error {
-	query := `UPDATE users SET name = ?, avatar_url = ?, bio = ? WHERE id = ?`
-	_, err := r.db.ExecContext(ctx, query, req.Name, req.AvatarURL, req.Bio, id)
+	query := `UPDATE users SET name = ?, avatar_url = ?, cover_url = ?, bio = ? WHERE id = ?`
+	_, err := r.db.ExecContext(ctx, query, req.Name, req.AvatarURL, req.CoverURL, req.Bio, id)
+	return err
+}
+
+func (r *Repository) GetSharedRaces(ctx context.Context, userID int, limit int) ([]SharedRace, error) {
+	if limit <= 0 {
+		limit = 3
+	}
+	query := `SELECT lp.id, lp.title, lp.description, lp.episode_count,
+	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
+	                 lp.created_at
+			  FROM learning_posts lp
+			  WHERE lp.owner_user_id = ?
+			  ORDER BY lp.created_at DESC
+			  LIMIT ?`
+	rows, err := r.db.QueryContext(ctx, query, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var races []SharedRace
+	for rows.Next() {
+		var race SharedRace
+		if err := rows.Scan(&race.ID, &race.Title, &race.Description, &race.EpisodeCount, &race.StarCount, &race.CreatedAt); err != nil {
+			return nil, err
+		}
+		races = append(races, race)
+	}
+	return races, nil
+}
+
+func (r *Repository) GetLinks(ctx context.Context, userID int) ([]UserLink, error) {
+	query := `SELECT id, label, url FROM user_links WHERE user_id = ? ORDER BY id DESC`
+	rows, err := r.db.QueryContext(ctx, query, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var links []UserLink
+	for rows.Next() {
+		var link UserLink
+		if err := rows.Scan(&link.ID, &link.Label, &link.URL); err != nil {
+			return nil, err
+		}
+		links = append(links, link)
+	}
+	return links, nil
+}
+
+func (r *Repository) CreateLink(ctx context.Context, userID int, req *CreateLinkRequest) (int, error) {
+	query := `INSERT INTO user_links (user_id, label, url) VALUES (?, ?, ?)`
+	result, err := r.db.ExecContext(ctx, query, userID, req.Label, req.URL)
+	if err != nil {
+		return 0, err
+	}
+	id, err := result.LastInsertId()
+	return int(id), err
+}
+
+func (r *Repository) DeleteLink(ctx context.Context, userID int, linkID int) error {
+	query := `DELETE FROM user_links WHERE id = ? AND user_id = ?`
+	_, err := r.db.ExecContext(ctx, query, linkID, userID)
+	return err
+}
+
+func (r *Repository) GetFollowerCounts(ctx context.Context, userID int) (int, int, error) {
+	var followers int
+	var following int
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM user_follows WHERE following_id = ?", userID).Scan(&followers); err != nil {
+		return 0, 0, err
+	}
+	if err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM user_follows WHERE follower_id = ?", userID).Scan(&following); err != nil {
+		return 0, 0, err
+	}
+	return followers, following, nil
+}
+
+func (r *Repository) Follow(ctx context.Context, followerID, followingID int) error {
+	query := `INSERT INTO user_follows (follower_id, following_id) VALUES (?, ?)
+			  ON DUPLICATE KEY UPDATE created_at = created_at`
+	_, err := r.db.ExecContext(ctx, query, followerID, followingID)
+	return err
+}
+
+func (r *Repository) Unfollow(ctx context.Context, followerID, followingID int) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM user_follows WHERE follower_id = ? AND following_id = ?", followerID, followingID)
 	return err
 }
