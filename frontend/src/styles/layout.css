@@ -1,6 +1,6 @@
 /* Navbar Styles */
 .navbar {
-  background: white;
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   position: sticky;
   top: 0;
@@ -28,7 +28,7 @@
 }
 
 .navbar-logo span {
-  color: #3b82f6;
+  color: var(--brand-600);
 }
 
 .navbar-links {
@@ -41,6 +41,7 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--muted-foreground);
+  transition: color var(--transition-fast);
 }
 
 .nav-link:hover {
@@ -101,7 +102,7 @@
 }
 
 .page-title {
-  font-size: 2rem;
+  font-size: var(--text-2xl);
   font-weight: 800;
   letter-spacing: -0.04em;
 }

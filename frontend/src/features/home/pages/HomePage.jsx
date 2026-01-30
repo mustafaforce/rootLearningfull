@@ -55,13 +55,18 @@ const HomePage = () => {
             {loading ? (
                 <div className="grid grid-cols-3">
                     {[1, 2, 3].map(i => (
-                        <div key={i} className="card animate-pulse" style={{ height: '300px', background: '#f1f5f9' }}></div>
+                        <div key={i} className="skeleton-card">
+                            <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                            <div className="skeleton skeleton-line"></div>
+                            <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                            <div className="skeleton skeleton-line"></div>
+                        </div>
                     ))}
                 </div>
             ) : error ? (
                 <div className="error">{error}</div>
             ) : posts.length === 0 ? (
-                <div className="empty-state" style={{ textAlign: 'center', padding: '5rem', border: '2px dashed var(--border)', borderRadius: 'var(--radius)' }}>
+                <div className="empty-state">
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No races found</h3>
                     <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>Be the first one to start a learning race!</p>
                     <Link to="/posts/new">

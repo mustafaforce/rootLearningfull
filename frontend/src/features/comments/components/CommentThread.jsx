@@ -130,7 +130,7 @@ const CommentThread = ({ postId, episodeId }) => {
         }
     };
 
-    if (loading) return <div>Loading comments...</div>;
+    if (loading) return <div className="animate-pulse">Loading comments...</div>;
 
     return (
         <div className="comment-thread">

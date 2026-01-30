@@ -264,12 +264,12 @@ const PostDetailPage = () => {
             </div>
 
             <div className="episodes-section animate-fade-in" style={{ marginTop: '2.5rem' }}>
-                <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+                <div className="section-header">
                     <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Episodes ({episodes.length})</h2>
                 </div>
 
                 {showAddEpisode && (
-                    <div className="card" style={{ maxWidth: 'none', marginBottom: '2rem', background: '#f8fafc' }}>
+                    <div className="card card--wide card--soft" style={{ marginBottom: '2rem' }}>
                         <form onSubmit={handleAddEpisode} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: '1rem', alignItems: 'flex-start' }}>
                             <Input
                                 label="Title"
@@ -298,7 +298,7 @@ const PostDetailPage = () => {
 
                 <div className="episodes-list">
                     {episodes.length === 0 ? (
-                        <div className="empty-state" style={{ textAlign: 'center', padding: '3rem', border: '2px dashed var(--border)', borderRadius: 'var(--radius)' }}>
+                        <div className="empty-state">
                             <p style={{ color: 'var(--muted-foreground)' }}>No episodes added yet.</p>
                         </div>
                     ) : (
