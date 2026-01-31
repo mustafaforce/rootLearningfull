@@ -5,6 +5,8 @@ import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
 import CommentThread from '../../comments/components/CommentThread';
 import { useToast } from '../../../components/ui/ToastProvider';
+import StatusCard from '../../../components/ui/StatusCard';
+import { AlertTriangle } from 'lucide-react';
 
 const EpisodeDetailPage = () => {
     const { postId, episodeId } = useParams();
@@ -71,8 +73,28 @@ const EpisodeDetailPage = () => {
             </Layout>
         );
     }
-    if (error) return <Layout><div className="error">{error}</div></Layout>;
-    if (!episode) return <Layout><div>Episode not found</div></Layout>;
+    if (error) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="Couldn't load this episode"
+                    message={error}
+                    icon={AlertTriangle}
+                    variant="error"
+                />
+            </Layout>
+        );
+    }
+    if (!episode) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="Episode not found"
+                    message="It may have been removed or is unavailable."
+                />
+            </Layout>
+        );
+    }
 
     return (
         <Layout>

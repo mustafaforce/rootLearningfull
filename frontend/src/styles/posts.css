@@ -43,7 +43,7 @@
 }
 
 .post-card-body {
-  padding: 1rem 1.25rem;
+  padding: var(--card-padding-sm);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -330,7 +330,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: 1.5rem;
-  padding: 1.5rem;
+  padding: var(--card-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -475,7 +475,7 @@
 .episode-item {
   display: flex;
   align-items: center;
-  padding: 1rem 1.5rem;
+  padding: var(--card-padding-sm) var(--card-padding);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);

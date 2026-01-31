@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ListVideo } from 'lucide-react';
+import { AlertTriangle, ListVideo } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
+import StatusCard from '../../../components/ui/StatusCard';
 
 const PostDetailPage = () => {
     const { id } = useParams();
@@ -197,8 +198,28 @@ const PostDetailPage = () => {
             </Layout>
         );
     }
-    if (error) return <Layout><div className="error">{error}</div></Layout>;
-    if (!post) return <Layout><div>Post not found</div></Layout>;
+    if (error) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="Couldn't load this race"
+                    message={error}
+                    icon={AlertTriangle}
+                    variant="error"
+                />
+            </Layout>
+        );
+    }
+    if (!post) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="Race not found"
+                    message="It may have been removed or is unavailable."
+                />
+            </Layout>
+        );
+    }
 
     const starCount = post.star_count ?? post.stars ?? 0;
     const isStarred = Boolean(post.starred);

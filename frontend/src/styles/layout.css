@@ -168,7 +168,7 @@
 }
 
 .feed-hero {
-  padding: 1.5rem 1.75rem;
+  padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -188,7 +188,7 @@
 }
 
 .feed-hero-title {
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -235,7 +235,7 @@
   top: 88px;
   z-index: 40;
   align-self: stretch;
-  padding: 0.75rem 1rem;
+  padding: var(--card-padding-sm);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -291,6 +291,10 @@
 }
 
 @media (max-width: 768px) {
+  .main-content {
+    margin: 2rem auto;
+  }
+
   .feed-controls {
     align-items: stretch;
   }
@@ -298,6 +302,23 @@
   .feed-search {
     max-width: none;
     width: 100%;
+  }
+
+  .feed-main {
+    gap: 1.25rem;
+  }
+
+  .feed-list {
+    gap: 0.85rem;
+  }
+
+  .feed-hero {
+    padding: var(--card-padding);
+    gap: 1rem;
+  }
+
+  .feed-controls--sticky {
+    padding: 0.75rem;
   }
 }
 
@@ -340,11 +361,23 @@
   margin-top: 1rem;
 }
 
+.feed-load-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 0.75rem;
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.feed-load-sentinel {
+  height: 1px;
+}
+
 .feed-skeleton {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: 1.25rem;
+  padding: var(--card-padding-sm);
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
@@ -359,7 +392,7 @@
 }
 
 .feed-panel {
-  padding: 1rem 1.25rem;
+  padding: var(--card-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -445,7 +478,7 @@
 }
 
 .create-hero {
-  padding: 1.5rem 1.75rem;
+  padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
@@ -465,7 +498,7 @@
 }
 
 .create-title {
-  font-size: 1.6rem;
+  font-size: var(--text-xl);
   font-weight: 700;
   letter-spacing: -0.02em;
 }
@@ -484,7 +517,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: 1.5rem;
+  padding: var(--card-padding);
 }
 
 .create-form {
@@ -549,7 +582,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
-  padding: 1.25rem;
+  padding: var(--card-padding);
 }
 
 .create-panel h3 {

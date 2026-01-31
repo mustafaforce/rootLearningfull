@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
+import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
 import { api } from '../../../lib/api';
 
@@ -13,16 +14,21 @@ const SearchPage = () => {
     const [searchQuery, setSearchQuery] = useState('');
     const [debouncedQuery, setDebouncedQuery] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
+    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
     const searchInputRef = useRef(null);
     const requestIdRef = useRef(0);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const isRestoringRef = useRef(false);
     const skipFetchRef = useRef(false);
+    const loadMoreRef = useRef(null);
     const location = useLocation();
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = 'search_state_v1';
     const cacheTtlMs = 60 * 1000;
+    const pageSize = 12;
 
     const readCache = useCallback(() => {
         try {
@@ -56,12 +62,14 @@ const SearchPage = () => {
                 searchQuery,
                 debouncedQuery,
                 selectedCategory,
+                offset,
+                hasMore,
                 scrollY: scrollYRef.current
             }));
         } catch (err) {
             // Ignore cache write errors (e.g., storage full).
         }
-    }, [cacheKey, currentUser?.id, posts, searchQuery, debouncedQuery, selectedCategory]);
+    }, [cacheKey, currentUser?.id, debouncedQuery, hasMore, offset, posts, searchQuery, selectedCategory]);
 
     useEffect(() => {
         if (location.state?.focusSearch) {
@@ -87,6 +95,8 @@ const SearchPage = () => {
             setSearchQuery(cached.searchQuery || '');
             setDebouncedQuery(cached.debouncedQuery ?? cached.searchQuery ?? '');
             setSelectedCategory(cached.selectedCategory || 'All');
+            setOffset(typeof cached.offset === 'number' ? cached.offset : (cached.posts?.length || 0));
+            setHasMore(typeof cached.hasMore === 'boolean' ? cached.hasMore : (cached.posts?.length === pageSize));
             setError('');
             setLoading(false);
             requestAnimationFrame(() => {
@@ -109,16 +119,27 @@ const SearchPage = () => {
         setSelectedCategory('All');
     }, [debouncedQuery]);
 
-    const fetchPosts = useCallback(async (queryValue = debouncedQuery, categoryValue = selectedCategory) => {
+    const fetchPosts = useCallback(async ({
+        append = false,
+        queryValue = debouncedQuery,
+        categoryValue = selectedCategory,
+        offsetValue = 0
+    } = {}) => {
         if (!queryValue && categoryValue === 'All') {
             setPosts([]);
             setLoading(false);
             setError('');
+            setOffset(0);
+            setHasMore(false);
             return;
         }
 
         const requestId = ++requestIdRef.current;
-        setLoading(true);
+        if (append) {
+            setLoadingMore(true);
+        } else {
+            setLoading(true);
+        }
         setError('');
 
         try {
@@ -126,18 +147,41 @@ const SearchPage = () => {
             const params = new URLSearchParams();
             if (queryValue) params.set('q', queryValue);
             if (categoryValue !== 'All') params.set('category', categoryValue);
+            params.set('limit', pageSize);
+            params.set('offset', offsetValue);
             const endpoint = params.toString() ? `/posts?${params.toString()}` : '/posts';
             const data = await api.get(endpoint, token);
             if (requestId !== requestIdRef.current) return;
-            setPosts(data || []);
+            const nextPosts = data || [];
+            if (append) {
+                setPosts((prev) => {
+                    const seen = new Set(prev.map((post) => post.id));
+                    const merged = [...prev];
+                    nextPosts.forEach((post) => {
+                        if (!seen.has(post.id)) {
+                            seen.add(post.id);
+                            merged.push(post);
+                        }
+                    });
+                    return merged;
+                });
+            } else {
+                setPosts(nextPosts);
+            }
+            setOffset(offsetValue + nextPosts.length);
+            setHasMore(nextPosts.length === pageSize);
         } catch (err) {
             if (requestId !== requestIdRef.current) return;
             setError(err.message);
         } finally {
             if (requestId !== requestIdRef.current) return;
-            setLoading(false);
+            if (append) {
+                setLoadingMore(false);
+            } else {
+                setLoading(false);
+            }
         }
-    }, [debouncedQuery, selectedCategory]);
+    }, [debouncedQuery, pageSize, selectedCategory]);
 
     useEffect(() => {
         if (skipFetchRef.current) {
@@ -145,7 +189,7 @@ const SearchPage = () => {
             return;
         }
 
-        fetchPosts();
+        fetchPosts({ append: false, offsetValue: 0 });
     }, [debouncedQuery, fetchPosts, selectedCategory]);
 
     useEffect(() => {
@@ -194,13 +238,33 @@ const SearchPage = () => {
             const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
             if (Date.now() - lastUpdated > cacheTtlMs) {
                 if (debouncedQuery || selectedCategory !== 'All') {
-                    fetchPosts();
+                    fetchPosts({ append: false, offsetValue: 0 });
                 }
             }
         };
         window.addEventListener('focus', handleFocus);
         return () => window.removeEventListener('focus', handleFocus);
     }, [cacheTtlMs, debouncedQuery, fetchPosts, loading, readCache, selectedCategory]);
+
+    useEffect(() => {
+        const node = loadMoreRef.current;
+        const canLoadMore = hasMore && !loading && !loadingMore && !error && (debouncedQuery || selectedCategory !== 'All');
+        if (!node || !canLoadMore) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore && !error) {
+                fetchPosts({
+                    append: true,
+                    offsetValue: offset,
+                    queryValue: debouncedQuery,
+                    categoryValue: selectedCategory
+                });
+            }
+        }, { rootMargin: '200px' });
+
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [debouncedQuery, error, fetchPosts, hasMore, loading, loadingMore, offset, selectedCategory]);
 
     const handleToggleStar = async (postId) => {
         const token = localStorage.getItem('token');
@@ -315,7 +379,12 @@ const SearchPage = () => {
                             ))}
                         </div>
                     ) : error ? (
-                        <div className="error">{error}</div>
+                        <StatusCard
+                            title="Search failed"
+                            message={error}
+                            icon={AlertTriangle}
+                            variant="error"
+                        />
                     ) : !debouncedQuery ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
@@ -338,11 +407,19 @@ const SearchPage = () => {
                             </div>
                         </div>
                     ) : (
-                        <div className="feed-list">
-                            {orderedPosts.map((post) => (
-                                <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
-                            ))}
-                        </div>
+                        <>
+                            <div className="feed-list">
+                                {orderedPosts.map((post) => (
+                                    <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                ))}
+                            </div>
+                            {(loadingMore || hasMore) && (
+                                <div className="feed-load-more">
+                                    {loadingMore ? 'Loading more results…' : 'Scroll for more'}
+                                </div>
+                            )}
+                            <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
+                        </>
                     )}
                 </section>
             </div>

@@ -4,6 +4,8 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
+import StatusCard from '../../../components/ui/StatusCard';
+import { AlertTriangle } from 'lucide-react';
 
 const UserProfilePage = () => {
     const { id } = useParams();
@@ -155,8 +157,28 @@ const UserProfilePage = () => {
         );
     }
 
-    if (error) return <Layout><div className="error">{error}</div></Layout>;
-    if (!profile) return <Layout><div>User not found</div></Layout>;
+    if (error) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="Couldn't load this profile"
+                    message={error}
+                    icon={AlertTriangle}
+                    variant="error"
+                />
+            </Layout>
+        );
+    }
+    if (!profile) {
+        return (
+            <Layout>
+                <StatusCard
+                    title="User not found"
+                    message="This profile may have been removed."
+                />
+            </Layout>
+        );
+    }
 
     return (
         <Layout>

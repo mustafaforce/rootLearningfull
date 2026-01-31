@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Sparkles } from 'lucide-react';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
+import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
 import { api } from '../../../lib/api';
 
@@ -11,12 +12,17 @@ const HomePage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
+    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
     const navigate = useNavigate();
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
+    const loadMoreRef = useRef(null);
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = 'home_state_v1';
     const cacheTtlMs = 60 * 1000;
+    const pageSize = 12;
 
     const readCache = useCallback(() => {
         try {
@@ -48,12 +54,14 @@ const HomePage = () => {
                 userId: currentUser?.id ?? null,
                 posts,
                 selectedCategory,
+                offset,
+                hasMore,
                 scrollY: scrollYRef.current
             }));
         } catch (err) {
             // Ignore cache write errors (e.g., storage full).
         }
-    }, [cacheKey, currentUser?.id, posts, selectedCategory]);
+    }, [cacheKey, currentUser?.id, hasMore, offset, posts, selectedCategory]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -63,26 +71,55 @@ const HomePage = () => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    const fetchPosts = useCallback(async () => {
-        setLoading(true);
+    const mergeUnique = useCallback((current, next) => {
+        const seen = new Set(current.map((post) => post.id));
+        const merged = [...current];
+        next.forEach((post) => {
+            if (!seen.has(post.id)) {
+                seen.add(post.id);
+                merged.push(post);
+            }
+        });
+        return merged;
+    }, []);
+
+    const fetchPosts = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (append) {
+            setLoadingMore(true);
+        } else {
+            setLoading(true);
+        }
         setError('');
 
         try {
             const token = localStorage.getItem('token');
-            const data = await api.get('/posts', token);
-            setPosts(data || []);
+            const data = await api.get(`/posts?limit=${pageSize}&offset=${offsetValue}`, token);
+            const nextPosts = data || [];
+            if (append) {
+                setPosts((prev) => mergeUnique(prev, nextPosts));
+            } else {
+                setPosts(nextPosts);
+            }
+            setOffset(offsetValue + nextPosts.length);
+            setHasMore(nextPosts.length === pageSize);
         } catch (err) {
             setError(err.message);
         } finally {
-            setLoading(false);
+            if (append) {
+                setLoadingMore(false);
+            } else {
+                setLoading(false);
+            }
         }
-    }, []);
+    }, [mergeUnique, pageSize]);
 
     useEffect(() => {
         const cached = readCache();
         if (cached) {
             setPosts(cached.posts || []);
             setSelectedCategory(cached.selectedCategory || 'All');
+            setOffset(typeof cached.offset === 'number' ? cached.offset : (cached.posts?.length || 0));
+            setHasMore(typeof cached.hasMore === 'boolean' ? cached.hasMore : (cached.posts?.length === pageSize));
             setError('');
             setLoading(false);
             requestAnimationFrame(() => {
@@ -110,12 +147,27 @@ const HomePage = () => {
             const cached = readCache();
             const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
             if (Date.now() - lastUpdated > cacheTtlMs) {
-                fetchPosts();
+                fetchPosts({ append: false, offsetValue: 0 });
             }
         };
         window.addEventListener('focus', handleFocus);
         return () => window.removeEventListener('focus', handleFocus);
     }, [cacheTtlMs, fetchPosts, loading, readCache]);
+
+    useEffect(() => {
+        const node = loadMoreRef.current;
+        const canLoadMore = hasMore && !loading && !loadingMore && !error;
+        if (!node || !canLoadMore) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore && !error) {
+                fetchPosts({ append: true, offsetValue: offset });
+            }
+        }, { rootMargin: '200px' });
+
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [error, fetchPosts, hasMore, loading, loadingMore, offset]);
 
     const handleToggleStar = async (postId) => {
         const token = localStorage.getItem('token');
@@ -175,14 +227,14 @@ const HomePage = () => {
                         <div>
                             <div className="feed-hero-kicker">Freemind</div>
                             <h1 className="feed-hero-title">Discovery Feed</h1>
-                            <p className="feed-hero-subtitle">Follow learning races, star what inspires you, and start your own.</p>
-                        </div>
-                        <div className="feed-actions">
-                            <Link to="/posts/new">
-                                <Button>Start a Race</Button>
-                            </Link>
-                        </div>
-                    </div>
+                                    <p className="feed-hero-subtitle">Follow learning races, star what inspires you, and start your own.</p>
+                                </div>
+                                <div className="feed-actions">
+                                    <Link to="/posts/new">
+                                        <Button>Start a Race</Button>
+                                    </Link>
+                                </div>
+                            </div>
 
                     {loading ? (
                         <div className="feed-list">
@@ -196,7 +248,12 @@ const HomePage = () => {
                             ))}
                         </div>
                     ) : error ? (
-                        <div className="error">{error}</div>
+                        <StatusCard
+                            title="Couldn't load the feed"
+                            message={error}
+                            icon={AlertTriangle}
+                            variant="error"
+                        />
                     ) : posts.length === 0 ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
@@ -261,11 +318,19 @@ const HomePage = () => {
                                     </div>
                                 </div>
                             ) : (
-                                <div className="feed-list">
-                                    {visiblePosts.map(post => (
-                                        <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
-                                    ))}
-                                </div>
+                                <>
+                                    <div className="feed-list">
+                                        {visiblePosts.map(post => (
+                                            <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                        ))}
+                                    </div>
+                                    {(loadingMore || hasMore) && (
+                                        <div className="feed-load-more">
+                                            {loadingMore ? 'Loading more races…' : 'Scroll for more'}
+                                        </div>
+                                    )}
+                                    <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
+                                </>
                             )}
                         </>
                     )}

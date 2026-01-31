@@ -11,6 +11,7 @@ import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
 import { ToastProvider } from './components/ui/ToastProvider';
+import ErrorBoundary from './components/ui/ErrorBoundary';
 
 const ProtectedRoute = ({ children }) => {
   const token = localStorage.getItem('token');
@@ -32,88 +33,90 @@ function App() {
   return (
     <Router>
       <ToastProvider>
-        <Routes>
+        <ErrorBoundary>
+          <Routes>
+            <Route
+              path="/login"
+              element={
+                <PublicRoute>
+                  <LoginPage />
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <PublicRoute>
+                  <SignupPage />
+                </PublicRoute>
+              }
+            />
+            <Route
+              path="/"
+              element={
+                <ProtectedRoute>
+                  <HomePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/search"
+              element={
+                <ProtectedRoute>
+                  <SearchPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/posts/new"
+              element={
+                <ProtectedRoute>
+                  <CreatePostPage />
+                </ProtectedRoute>
+              }
+            />
           <Route
-            path="/login"
-            element={
-              <PublicRoute>
-                <LoginPage />
-              </PublicRoute>
-            }
-          />
-          <Route
-            path="/signup"
-            element={
-              <PublicRoute>
-                <SignupPage />
-              </PublicRoute>
-            }
-          />
-          <Route
-            path="/"
+            path="/posts/:id"
             element={
               <ProtectedRoute>
-                <HomePage />
+                <PostDetailPage />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/search"
+            path="/posts/:id/edit"
             element={
               <ProtectedRoute>
-                <SearchPage />
+                <EditPostPage />
+              </ProtectedRoute>
+            }
+          />
+            <Route
+              path="/posts/:postId/episodes/:episodeId"
+              element={
+                <ProtectedRoute>
+                  <EpisodeDetailPage />
+                </ProtectedRoute>
+              }
+            />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <ProfilePage />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/posts/new"
+            path="/users/:id"
             element={
               <ProtectedRoute>
-                <CreatePostPage />
+                <UserProfilePage />
               </ProtectedRoute>
             }
           />
-        <Route
-          path="/posts/:id"
-          element={
-            <ProtectedRoute>
-              <PostDetailPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/posts/:id/edit"
-          element={
-            <ProtectedRoute>
-              <EditPostPage />
-            </ProtectedRoute>
-          }
-        />
-          <Route
-            path="/posts/:postId/episodes/:episodeId"
-            element={
-              <ProtectedRoute>
-                <EpisodeDetailPage />
-              </ProtectedRoute>
-            }
-          />
-        <Route
-          path="/profile"
-          element={
-            <ProtectedRoute>
-              <ProfilePage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="/users/:id"
-          element={
-            <ProtectedRoute>
-              <UserProfilePage />
-            </ProtectedRoute>
-          }
-        />
-        </Routes>
+          </Routes>
+        </ErrorBoundary>
       </ToastProvider>
     </Router>
   );
