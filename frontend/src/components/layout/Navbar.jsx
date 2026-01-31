@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Moon, Search, Sun } from 'lucide-react';
 import Button from '../ui/Button';
+import { api } from '../../lib/api';
 
 const Navbar = () => {
     const navigate = useNavigate();
@@ -37,15 +38,82 @@ const Navbar = () => {
     };
 
     const [searchValue, setSearchValue] = useState('');
+    const [debouncedSearchValue, setDebouncedSearchValue] = useState('');
+    const [suggestions, setSuggestions] = useState([]);
+    const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+    const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+    const [suggestionsError, setSuggestionsError] = useState('');
+    const searchRef = useRef(null);
+    const requestIdRef = useRef(0);
 
     useEffect(() => {
         if (location.pathname === '/search') {
             const params = new URLSearchParams(location.search);
             setSearchValue(params.get('q') || '');
+        } else {
+            setSearchValue('');
+        }
+        setSuggestions([]);
+        setSuggestionsOpen(false);
+        setSuggestionsLoading(false);
+        setSuggestionsError('');
+    }, [location.pathname, location.search]);
+
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setDebouncedSearchValue(searchValue.trim());
+        }, 250);
+
+        return () => clearTimeout(timer);
+    }, [searchValue]);
+
+    useEffect(() => {
+        const trimmed = debouncedSearchValue.trim();
+        if (!trimmed) {
+            setSuggestions([]);
+            setSuggestionsLoading(false);
+            setSuggestionsError('');
+            setSuggestionsOpen(false);
             return;
         }
-        setSearchValue('');
-    }, [location.pathname, location.search]);
+
+        setSuggestionsOpen(true);
+        const requestId = ++requestIdRef.current;
+        setSuggestionsLoading(true);
+        setSuggestionsError('');
+
+        const token = localStorage.getItem('token');
+        const params = new URLSearchParams();
+        params.set('q', trimmed);
+        params.set('limit', '5');
+        params.set('offset', '0');
+
+        api.get(`/posts?${params.toString()}`, token)
+            .then((data) => {
+                if (requestId !== requestIdRef.current) return;
+                setSuggestions(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                if (requestId !== requestIdRef.current) return;
+                setSuggestionsError(err.message);
+                setSuggestions([]);
+            })
+            .finally(() => {
+                if (requestId !== requestIdRef.current) return;
+                setSuggestionsLoading(false);
+            });
+    }, [debouncedSearchValue]);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!searchRef.current) return;
+            if (!searchRef.current.contains(event.target)) {
+                setSuggestionsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
 
     const handleSearchSubmit = (event) => {
         event.preventDefault();
@@ -54,12 +122,17 @@ const Navbar = () => {
             navigate('/search');
             return;
         }
+        requestIdRef.current += 1;
+        setSuggestionsOpen(false);
         navigate(`/search?q=${encodeURIComponent(trimmed)}`);
     };
 
+    const trimmedSearchValue = searchValue.trim();
+    const showSuggestions = suggestionsOpen && Boolean(trimmedSearchValue);
+
     return (
         <nav className="topbar">
-            <form className="topbar-search" onSubmit={handleSearchSubmit}>
+            <form className="topbar-search" onSubmit={handleSearchSubmit} ref={searchRef}>
                 <Search size={18} className="topbar-search-icon" />
                 <input
                     type="search"
@@ -67,8 +140,53 @@ const Navbar = () => {
                     placeholder="Search races, categories, or creators"
                     value={searchValue}
                     onChange={(event) => setSearchValue(event.target.value)}
+                    onFocus={() => {
+                        if (searchValue.trim()) {
+                            setSuggestionsOpen(true);
+                        }
+                    }}
+                    onKeyDown={(event) => {
+                        if (event.key === 'Escape') {
+                            setSuggestionsOpen(false);
+                        }
+                    }}
                 />
                 <span className="topbar-search-hint">Enter</span>
+                {showSuggestions && (
+                    <div className="topbar-search-dropdown" role="listbox" aria-label="Search results">
+                        {suggestionsLoading ? (
+                            <div className="topbar-search-status">Searching...</div>
+                        ) : suggestionsError ? (
+                            <div className="topbar-search-status is-error">{suggestionsError}</div>
+                        ) : suggestions.length === 0 ? (
+                            <div className="topbar-search-status">No results</div>
+                        ) : (
+                            <div className="topbar-search-results">
+                                {suggestions.map((post) => (
+                                    <Link
+                                        key={post.id}
+                                        to={`/posts/${post.id}`}
+                                        className="topbar-search-item"
+                                        onClick={() => setSuggestionsOpen(false)}
+                                    >
+                                        <span className="topbar-search-title">{post.title || 'Untitled race'}</span>
+                                        <span className="topbar-search-meta">
+                                            {post.category ? post.category : 'Uncategorized'}
+                                            {post.owner_name ? ` · ${post.owner_name}` : ''}
+                                        </span>
+                                    </Link>
+                                ))}
+                            </div>
+                        )}
+                        <Link
+                            to={`/search?q=${encodeURIComponent(trimmedSearchValue)}`}
+                            className="topbar-search-all"
+                            onClick={() => setSuggestionsOpen(false)}
+                        >
+                            View all results
+                        </Link>
+                    </div>
+                )}
             </form>
             <div className="topbar-actions">
                 <button
