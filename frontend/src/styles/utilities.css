@@ -16,8 +16,8 @@
   padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: none;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-sm);
 }
 
 .empty-state-icon {
@@ -83,8 +83,8 @@
   height: 300px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
-  box-shadow: none;
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-sm);
   padding: var(--card-padding);
   display: flex;
   flex-direction: column;

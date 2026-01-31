@@ -122,10 +122,14 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 	var posts []Post
 	for rows.Next() {
 		var p Post
-		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
+		var description, sourceURL, coverURL sql.NullString
+		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &description, &p.SourceType, &sourceURL, &coverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
+		p.Description = description.String
+		p.SourceURL = sourceURL.String
+		p.CoverURL = coverURL.String
 		posts = append(posts, p)
 	}
 	return posts, nil
@@ -144,9 +148,13 @@ func (r *Repository) GetByID(ctx context.Context, id int, userID int) (*Post, er
 	row := r.db.QueryRowContext(ctx, query, userID, id)
 
 	var p Post
-	err := row.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
+	var description, sourceURL, coverURL sql.NullString
+	err := row.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &description, &p.SourceType, &sourceURL, &coverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
+	p.Description = description.String
+	p.SourceURL = sourceURL.String
+	p.CoverURL = coverURL.String
 	return &p, nil
 }

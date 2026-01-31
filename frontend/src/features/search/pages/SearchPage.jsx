@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
@@ -17,14 +17,15 @@ const SearchPage = () => {
     const [offset, setOffset] = useState(0);
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
-    const searchInputRef = useRef(null);
     const requestIdRef = useRef(0);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const isRestoringRef = useRef(false);
     const skipFetchRef = useRef(false);
     const loadMoreRef = useRef(null);
-    const location = useLocation();
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const queryFromUrl = searchParams.get('q') || '';
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = 'search_state_v1';
     const cacheTtlMs = 60 * 1000;
@@ -72,11 +73,10 @@ const SearchPage = () => {
     }, [cacheKey, currentUser?.id, debouncedQuery, hasMore, offset, posts, searchQuery, selectedCategory]);
 
     useEffect(() => {
-        if (location.state?.focusSearch) {
-            searchInputRef.current?.focus();
-            searchInputRef.current?.select();
+        if (queryFromUrl !== searchQuery) {
+            setSearchQuery(queryFromUrl);
         }
-    }, [location.state]);
+    }, [queryFromUrl, searchQuery]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -195,31 +195,17 @@ const SearchPage = () => {
     useEffect(() => {
         const handleShortcut = (event) => {
             const key = event.key.toLowerCase();
-            const activeElement = document.activeElement;
-            const isEditable = activeElement && (activeElement.tagName === 'INPUT' || activeElement.tagName === 'TEXTAREA' || activeElement.isContentEditable);
-
+            if (event.key === 'Escape' && searchQuery) {
+                navigate('/search');
+            }
             if ((event.metaKey || event.ctrlKey) && key === 'k') {
                 event.preventDefault();
-                searchInputRef.current?.focus();
-                searchInputRef.current?.select();
-                return;
-            }
-
-            if (!event.metaKey && !event.ctrlKey && key === '/' && !isEditable) {
-                event.preventDefault();
-                searchInputRef.current?.focus();
-                return;
-            }
-
-            if (key === 'escape' && searchQuery && (!isEditable || activeElement === searchInputRef.current)) {
-                setSearchQuery('');
-                searchInputRef.current?.focus();
             }
         };
 
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
-    }, [searchQuery]);
+    }, [navigate, searchQuery]);
 
     useEffect(() => {
         const save = () => {
@@ -317,30 +303,12 @@ const SearchPage = () => {
                         </div>
                     </div>
 
-                    <div className="feed-controls">
-                        <div className="feed-search feed-search--wide">
-                            <input
-                                id="global-search"
-                                ref={searchInputRef}
-                                type="search"
-                                className="input feed-search-input"
-                                placeholder="Search races, categories, or creators"
-                                value={searchQuery}
-                                onChange={(event) => setSearchQuery(event.target.value)}
-                                aria-label="Search races by title, category, or user name"
-                            />
-                            {searchQuery && (
-                                <button
-                                    type="button"
-                                    className="feed-search-clear"
-                                    onClick={() => setSearchQuery('')}
-                                >
-                                    Clear
-                                </button>
-                            )}
-                        </div>
-                        <div className="feed-search-meta">
-                            {loading ? 'Searching...' : debouncedQuery ? `${posts.length} results` : 'Type to start searching'}
+                    <div className="feed-controls feed-controls--sticky">
+                        <div className="feed-filters">
+                            <span className="feed-filter-label">Results</span>
+                            <span className="feed-filter-meta">
+                                {loading ? 'Searching...' : debouncedQuery ? `${posts.length} results` : 'Type in the top search'}
+                            </span>
                         </div>
                     </div>
 
@@ -400,7 +368,7 @@ const SearchPage = () => {
                                 <button
                                     type="button"
                                     className="filter-chip"
-                                    onClick={() => setSearchQuery('')}
+                                    onClick={() => navigate('/search')}
                                 >
                                     Clear search
                                 </button>
@@ -415,7 +383,7 @@ const SearchPage = () => {
                             </div>
                             {(loadingMore || hasMore) && (
                                 <div className="feed-load-more">
-                                    {loadingMore ? 'Loading more results…' : 'Scroll for more'}
+                                    {loadingMore ? 'Loading more results...' : 'Scroll for more'}
                                 </div>
                             )}
                             <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>

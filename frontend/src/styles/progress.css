@@ -16,7 +16,7 @@
 }
 
 .progress-card {
-  background: var(--surface);
+  background: var(--surface-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: var(--card-padding);

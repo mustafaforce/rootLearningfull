@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { AlertTriangle, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
@@ -15,7 +15,6 @@ const HomePage = () => {
     const [offset, setOffset] = useState(0);
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
-    const navigate = useNavigate();
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
@@ -220,7 +219,32 @@ const HomePage = () => {
     }, [categories, orderedPosts, posts]);
 
     return (
-        <Layout>
+        <Layout
+            sidebar={(
+                <div className="sidebar-section">
+                    <div className="sidebar-section-title">Categories</div>
+                    <div className="sidebar-chip-list">
+                        <button
+                            type="button"
+                            className={`sidebar-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                            onClick={() => setSelectedCategory('All')}
+                        >
+                            All ({posts.length})
+                        </button>
+                        {categories.map(({ category, count }) => (
+                            <button
+                                key={category}
+                                type="button"
+                                className={`sidebar-chip ${selectedCategory === category ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory(category)}
+                            >
+                                {category} ({count})
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        >
             <div className="feed-layout">
                 <section className="feed-main">
                     <div className="feed-hero">
@@ -267,36 +291,8 @@ const HomePage = () => {
                         <>
                             <div className="feed-controls feed-controls--sticky">
                                 <div className="feed-filters">
-                                    <span className="feed-filter-label">Categories</span>
-                                    <button
-                                        type="button"
-                                        className={`filter-chip ${selectedCategory === 'All' ? 'active' : ''}`}
-                                        onClick={() => setSelectedCategory('All')}
-                                    >
-                                        All ({posts.length})
-                                    </button>
-                                    {categories.map(({ category, count }) => (
-                                        <button
-                                            key={category}
-                                            type="button"
-                                            className={`filter-chip ${selectedCategory === category ? 'active' : ''}`}
-                                            onClick={() => setSelectedCategory(category)}
-                                        >
-                                            {category} ({count})
-                                        </button>
-                                    ))}
-                                </div>
-                                <div className="feed-search">
-                                    <input
-                                        id="feed-search"
-                                        type="search"
-                                        className="input feed-search-input"
-                                        placeholder="Search by race, category, or creator"
-                                        readOnly
-                                        onFocus={() => navigate('/search', { state: { focusSearch: true } })}
-                                        onClick={() => navigate('/search', { state: { focusSearch: true } })}
-                                        aria-label="Search races by title, category, or user name"
-                                    />
+                                    <span className="feed-filter-label">Browse</span>
+                                    <span className="feed-filter-meta">{selectedCategory === 'All' ? 'All races' : selectedCategory}</span>
                                 </div>
                             </div>
                             {visiblePosts.length === 0 ? (
@@ -326,7 +322,7 @@ const HomePage = () => {
                                     </div>
                                     {(loadingMore || hasMore) && (
                                         <div className="feed-load-more">
-                                            {loadingMore ? 'Loading more races…' : 'Scroll for more'}
+                                            {loadingMore ? 'Loading more races...' : 'Scroll for more'}
                                         </div>
                                     )}
                                     <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>

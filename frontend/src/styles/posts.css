@@ -4,21 +4,22 @@
   grid-template-columns: 200px minmax(0, 1fr);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--surface-elevated);
   overflow: hidden;
+  box-shadow: var(--shadow-sm);
   transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
 
 .post-card:hover {
-  transform: translateY(-1px);
-  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
   border-color: var(--brand-600);
 }
 
 .post-card-media {
   position: relative;
   display: block;
-  background: var(--surface-muted);
+  background: linear-gradient(135deg, rgba(91, 124, 255, 0.18), rgba(15, 23, 42, 0.2));
   min-height: 160px;
 }
 
@@ -32,7 +33,7 @@
 .post-card-cover-placeholder {
   width: 100%;
   height: 100%;
-  background: var(--surface-muted);
+  background: linear-gradient(135deg, rgba(91, 124, 255, 0.15), rgba(15, 23, 42, 0.2));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -125,17 +126,17 @@
 .post-chip {
   padding: 0.2rem 0.6rem;
   border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border: 1px solid transparent;
+  background: var(--surface-muted);
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted-foreground);
 }
 
 .post-chip--brand {
-  border-color: var(--brand-600);
-  color: var(--brand-600);
-  background: var(--brand-50);
+  border-color: transparent;
+  color: #ffffff;
+  background: var(--brand-600);
 }
 
 .post-card-actions {
@@ -149,8 +150,8 @@
 
 .post-stars {
   position: relative;
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  border: 1px solid transparent;
   padding: 0.4rem 0.85rem;
   cursor: pointer;
   display: inline-flex;
@@ -165,13 +166,13 @@
 
 .post-stars.is-starred {
   color: var(--brand-600);
-  border-color: var(--brand-600);
-  background: var(--brand-50);
+  border-color: transparent;
+  background: rgba(77, 107, 255, 0.18);
 }
 
 .post-stars:hover {
-  border-color: var(--brand-600);
-  background: var(--surface-muted);
+  border-color: var(--border);
+  background: var(--surface-elevated);
 }
 
 .post-stars:disabled {
@@ -191,13 +192,13 @@
 .post-stars .star-count {
   padding: 0.1rem 0.4rem;
   border-radius: 999px;
-  background: var(--muted);
+  background: var(--surface-elevated);
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
 
 .post-stars.is-starred .star-count {
-  background: var(--brand-600);
+  background: rgba(77, 107, 255, 0.45);
   color: #ffffff;
 }
 
@@ -333,8 +334,9 @@
   padding: var(--card-padding);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: linear-gradient(135deg, rgba(77, 107, 255, 0.12), transparent 45%), var(--surface-elevated);
   align-items: start;
+  box-shadow: var(--shadow-sm);
 }
 
 .post-detail-hero.no-cover {
@@ -346,6 +348,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   background: var(--surface-muted);
+  box-shadow: var(--shadow-sm);
 }
 
 .post-detail-cover {
@@ -476,14 +479,17 @@
   display: flex;
   align-items: center;
   padding: var(--card-padding-sm) var(--card-padding);
-  background: var(--surface);
+  background: var(--surface-elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  transition: border-color 0.2s;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
 .episode-item:hover {
   border-color: var(--brand-600);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .episode-idx {
