@@ -20,8 +20,20 @@ const HomePage = () => {
     const loadMoreRef = useRef(null);
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = 'home_state_v1';
+    const seenKey = 'home_seen_posts_v1';
     const cacheTtlMs = 60 * 1000;
     const pageSize = 12;
+    const seenIdsRef = useRef(null);
+    const orderMapRef = useRef(new Map());
+
+    if (seenIdsRef.current === null) {
+        try {
+            const stored = JSON.parse(localStorage.getItem(seenKey) || '[]');
+            seenIdsRef.current = new Set(Array.isArray(stored) ? stored : []);
+        } catch (err) {
+            seenIdsRef.current = new Set();
+        }
+    }
 
     const readCache = useCallback(() => {
         try {
@@ -202,10 +214,25 @@ const HomePage = () => {
             .map(([category, count]) => ({ category, count }));
     }, [posts]);
 
+    const getOrderValue = useCallback((postId) => {
+        if (!orderMapRef.current.has(postId)) {
+            orderMapRef.current.set(postId, Math.random());
+        }
+        return orderMapRef.current.get(postId);
+    }, []);
+
     const visiblePosts = useMemo(() => {
-        if (selectedCategory === 'All') return orderedPosts;
-        return orderedPosts.filter((post) => post.category === selectedCategory);
-    }, [orderedPosts, selectedCategory]);
+        const filtered = selectedCategory === 'All'
+            ? posts
+            : posts.filter((post) => post.category === selectedCategory);
+
+        return [...filtered].sort((a, b) => {
+            const aSeen = seenIdsRef.current.has(a.id) ? 1 : 0;
+            const bSeen = seenIdsRef.current.has(b.id) ? 1 : 0;
+            if (aSeen !== bSeen) return aSeen - bSeen;
+            return getOrderValue(a.id) - getOrderValue(b.id);
+        });
+    }, [getOrderValue, posts, selectedCategory]);
 
     const stats = useMemo(() => {
         const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
@@ -217,6 +244,22 @@ const HomePage = () => {
             recentPosts: orderedPosts.slice(0, 3)
         };
     }, [categories, orderedPosts, posts]);
+
+    useEffect(() => {
+        if (!visiblePosts.length) return;
+        const nextSeen = new Set(seenIdsRef.current);
+        visiblePosts.slice(0, pageSize).forEach((post) => {
+            if (post?.id != null) {
+                nextSeen.add(post.id);
+            }
+        });
+        seenIdsRef.current = nextSeen;
+        try {
+            localStorage.setItem(seenKey, JSON.stringify(Array.from(nextSeen)));
+        } catch (err) {
+            // Ignore storage errors.
+        }
+    }, [pageSize, seenKey, visiblePosts]);
 
     return (
         <Layout
