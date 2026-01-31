@@ -126,3 +126,55 @@ func (r *Repository) IsFollowing(ctx context.Context, followerID, followingID in
 	}
 	return count > 0, nil
 }
+
+func (r *Repository) GetFollowers(ctx context.Context, userID, viewerID, limit, offset int) ([]FollowUser, error) {
+	query := `SELECT u.id, u.name, u.avatar_url,
+	                 CASE WHEN vf.follower_id IS NULL THEN FALSE ELSE TRUE END AS is_following
+			  FROM user_follows uf
+			  JOIN users u ON u.id = uf.follower_id
+			  LEFT JOIN user_follows vf ON vf.follower_id = ? AND vf.following_id = u.id
+			  WHERE uf.following_id = ?
+			  ORDER BY uf.created_at DESC
+			  LIMIT ? OFFSET ?`
+	rows, err := r.db.QueryContext(ctx, query, viewerID, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []FollowUser
+	for rows.Next() {
+		var user FollowUser
+		if err := rows.Scan(&user.ID, &user.Name, &user.AvatarURL, &user.IsFollowing); err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
+func (r *Repository) GetFollowing(ctx context.Context, userID, viewerID, limit, offset int) ([]FollowUser, error) {
+	query := `SELECT u.id, u.name, u.avatar_url,
+	                 CASE WHEN vf.follower_id IS NULL THEN FALSE ELSE TRUE END AS is_following
+			  FROM user_follows uf
+			  JOIN users u ON u.id = uf.following_id
+			  LEFT JOIN user_follows vf ON vf.follower_id = ? AND vf.following_id = u.id
+			  WHERE uf.follower_id = ?
+			  ORDER BY uf.created_at DESC
+			  LIMIT ? OFFSET ?`
+	rows, err := r.db.QueryContext(ctx, query, viewerID, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []FollowUser
+	for rows.Next() {
+		var user FollowUser
+		if err := rows.Scan(&user.ID, &user.Name, &user.AvatarURL, &user.IsFollowing); err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}

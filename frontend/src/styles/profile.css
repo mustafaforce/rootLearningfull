@@ -94,6 +94,22 @@
   gap: 1.5rem;
 }
 
+.profile-stat-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.profile-stat-button:hover .profile-stat-label {
+  color: var(--foreground);
+}
+
 .profile-actions {
   margin-left: auto;
 }
@@ -107,6 +123,181 @@
 .profile-stat-label {
   font-size: 0.8rem;
   color: var(--muted-foreground);
+}
+
+.follow-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+.follow-modal-card {
+  width: min(560px, 92vw);
+  max-height: 82vh;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.follow-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.follow-modal-kicker {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted-foreground);
+}
+
+.follow-modal-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.follow-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--foreground);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.follow-modal-close:hover {
+  border-color: var(--brand-600);
+  background: var(--surface-elevated);
+}
+
+.follow-modal-tabs {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.follow-modal-tab {
+  flex: 1;
+  border-radius: 999px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), color var(--transition-fast), background var(--transition-fast);
+}
+
+.follow-modal-tab.active {
+  background: var(--surface-elevated);
+  border-color: var(--brand-600);
+  color: var(--brand-600);
+}
+
+.follow-modal-body {
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.follow-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.8rem;
+  border-radius: 0.9rem;
+  background: var(--surface-muted);
+}
+
+.follow-row-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.follow-avatar,
+.follow-avatar-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.follow-avatar {
+  object-fit: cover;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.follow-avatar-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--brand-600);
+  color: #fff;
+  font-weight: 700;
+}
+
+.follow-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.follow-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.follow-self {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+}
+
+.follow-modal-status {
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.follow-modal-status.is-error {
+  color: var(--danger-500);
+}
+
+.follow-modal-footer {
+  padding: 0 1.25rem 1rem;
+  display: flex;
+  justify-content: center;
 }
 
 .profile-bio {

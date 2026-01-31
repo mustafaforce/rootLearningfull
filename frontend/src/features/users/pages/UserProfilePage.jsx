@@ -6,6 +6,7 @@ import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
 import StatusCard from '../../../components/ui/StatusCard';
 import { AlertTriangle } from 'lucide-react';
+import FollowListModal from '../components/FollowListModal';
 
 const UserProfilePage = () => {
     const { id } = useParams();
@@ -19,6 +20,8 @@ const UserProfilePage = () => {
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = useMemo(() => `user_profile_state_v1_${id}`, [id]);
     const cacheTtlMs = 60 * 1000;
+    const [followModalOpen, setFollowModalOpen] = useState(false);
+    const [followModalTab, setFollowModalTab] = useState('followers');
 
     const readCache = useCallback(() => {
         try {
@@ -145,6 +148,16 @@ const UserProfilePage = () => {
         }
     };
 
+    const openFollowers = () => {
+        setFollowModalTab('followers');
+        setFollowModalOpen(true);
+    };
+
+    const openFollowing = () => {
+        setFollowModalTab('following');
+        setFollowModalOpen(true);
+    };
+
     if (loading) {
         return (
             <Layout>
@@ -207,14 +220,14 @@ const UserProfilePage = () => {
                             <h3>{profile.name}</h3>
                             <p>{profile.email}</p>
                             <div className="profile-stats">
-                                <div>
+                                <button type="button" className="profile-stat-button" onClick={openFollowers}>
                                     <span className="profile-stat-value">{profile.followers_count || 0}</span>
                                     <span className="profile-stat-label">Followers</span>
-                                </div>
-                                <div>
+                                </button>
+                                <button type="button" className="profile-stat-button" onClick={openFollowing}>
                                     <span className="profile-stat-value">{profile.following_count || 0}</span>
                                     <span className="profile-stat-label">Following</span>
-                                </div>
+                                </button>
                             </div>
                         </div>
                         <div className="profile-actions">
@@ -281,6 +294,20 @@ const UserProfilePage = () => {
                     </div>
                 </div>
             </div>
+            <FollowListModal
+                isOpen={followModalOpen}
+                onClose={() => setFollowModalOpen(false)}
+                userId={profile?.id}
+                initialTab={followModalTab}
+                currentUserId={currentUser?.id}
+                onFollowingCountChange={(delta) => {
+                    setProfile((prev) => (
+                        prev
+                            ? { ...prev, following_count: Math.max(0, (prev.following_count || 0) + delta) }
+                            : prev
+                    ));
+                }}
+            />
         </Layout>
     );
 };

@@ -76,6 +76,26 @@ func (s *Service) Unfollow(ctx context.Context, followerID, followingID int) err
 	return s.repo.Unfollow(ctx, followerID, followingID)
 }
 
+func (s *Service) GetFollowers(ctx context.Context, userID, viewerID, limit, offset int) ([]FollowUser, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	return s.repo.GetFollowers(ctx, userID, viewerID, limit, offset)
+}
+
+func (s *Service) GetFollowing(ctx context.Context, userID, viewerID, limit, offset int) ([]FollowUser, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	return s.repo.GetFollowing(ctx, userID, viewerID, limit, offset)
+}
+
 func (s *Service) UpdateProfile(ctx context.Context, id int, req *UpdateProfileRequest) error {
 	return s.repo.Update(ctx, id, req)
 }

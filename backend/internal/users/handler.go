@@ -120,3 +120,39 @@ func (h *Handler) UnfollowUser(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Unfollowed"})
 }
+
+func (h *Handler) ListFollowers(c *gin.Context) {
+	viewerID := c.MustGet("user_id").(int)
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+
+	users, err := h.service.GetFollowers(c.Request.Context(), userID, viewerID, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch followers"})
+		return
+	}
+	c.JSON(http.StatusOK, users)
+}
+
+func (h *Handler) ListFollowing(c *gin.Context) {
+	viewerID := c.MustGet("user_id").(int)
+	userID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid user ID"})
+		return
+	}
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+
+	users, err := h.service.GetFollowing(c.Request.Context(), userID, viewerID, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch following"})
+		return
+	}
+	c.JSON(http.StatusOK, users)
+}

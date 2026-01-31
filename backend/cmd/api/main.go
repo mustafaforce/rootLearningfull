@@ -80,6 +80,8 @@ func main() {
 
 		// Public user profile (authenticated)
 		api.GET("/users/:id", middleware.AuthMiddleware(), userHandler.GetUserByID)
+		api.GET("/users/:id/followers", middleware.AuthMiddleware(), userHandler.ListFollowers)
+		api.GET("/users/:id/following", middleware.AuthMiddleware(), userHandler.ListFollowing)
 
 		// Posts routes
 		postsGroup := api.Group("/posts")

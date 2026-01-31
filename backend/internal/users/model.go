@@ -43,3 +43,10 @@ type CreateLinkRequest struct {
 	Label string `json:"label" binding:"required"`
 	URL   string `json:"url" binding:"required"`
 }
+
+type FollowUser struct {
+	ID          int     `json:"id"`
+	Name        string  `json:"name"`
+	AvatarURL   *string `json:"avatar_url"`
+	IsFollowing bool    `json:"is_following"`
+}
