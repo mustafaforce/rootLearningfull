@@ -230,6 +230,24 @@
   flex-wrap: wrap;
 }
 
+.feed-controls--sticky {
+  position: sticky;
+  top: 88px;
+  z-index: 40;
+  align-self: stretch;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+@media (max-width: 768px) {
+  .feed-controls--sticky {
+    top: 72px;
+  }
+}
+
 .feed-search {
   position: relative;
   flex: 1;

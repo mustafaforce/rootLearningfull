@@ -123,7 +123,7 @@ const HomePage = () => {
                         </div>
                     ) : (
                         <>
-                            <div className="feed-controls">
+                            <div className="feed-controls feed-controls--sticky">
                                 <div className="feed-filters">
                                     <span className="feed-filter-label">Categories</span>
                                     <button

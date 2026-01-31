@@ -77,17 +77,18 @@ func (r *Repository) Update(ctx context.Context, postID int, req *UpdatePostRequ
 	return err
 }
 
-func (r *Repository) List(ctx context.Context, limit, offset int, query, category string) ([]Post, error) {
+func (r *Repository) List(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
 	baseQuery := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,
 	                 COALESCE(lp.category, '') AS category,
 	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
+	                 EXISTS(SELECT 1 FROM post_stars ps WHERE ps.post_id = lp.id AND ps.user_id = ?) AS starred,
 	                 lp.created_at, lp.updated_at
 			  FROM learning_posts lp
 			  JOIN users u ON u.id = lp.owner_user_id`
 
 	var conditions []string
-	var args []interface{}
+	args := []interface{}{userID}
 	if strings.TrimSpace(category) != "" {
 		conditions = append(conditions, "lp.category = ?")
 		args = append(args, category)
@@ -121,7 +122,7 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 	var posts []Post
 	for rows.Next() {
 		var p Post
-		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
+		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
@@ -130,19 +131,20 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 	return posts, nil
 }
 
-func (r *Repository) GetByID(ctx context.Context, id int) (*Post, error) {
+func (r *Repository) GetByID(ctx context.Context, id int, userID int) (*Post, error) {
 	query := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,
 	                 COALESCE(lp.category, '') AS category,
 	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
+	                 EXISTS(SELECT 1 FROM post_stars ps WHERE ps.post_id = lp.id AND ps.user_id = ?) AS starred,
 	                 lp.created_at, lp.updated_at
 			  FROM learning_posts lp
 			  JOIN users u ON u.id = lp.owner_user_id
 			  WHERE lp.id = ?`
-	row := r.db.QueryRowContext(ctx, query, id)
+	row := r.db.QueryRowContext(ctx, query, userID, id)
 
 	var p Post
-	err := row.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.CreatedAt, &p.UpdatedAt)
+	err := row.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &p.Description, &p.SourceType, &p.SourceURL, &p.CoverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.CreatedAt, &p.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}

@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"root-learning-backend/internal/middleware"
+
 	"github.com/gin-gonic/gin"
 )
 
@@ -43,7 +45,8 @@ func (h *Handler) List(c *gin.Context) {
 		category = ""
 	}
 
-	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category)
+	userID, _ := middleware.OptionalUserID(c)
+	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, userID)
 	if err != nil {
 		log.Printf("posts list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})
@@ -60,7 +63,8 @@ func (h *Handler) GetByID(c *gin.Context) {
 		return
 	}
 
-	post, err := h.service.GetPostDetail(c.Request.Context(), id)
+	userID, _ := middleware.OptionalUserID(c)
+	post, err := h.service.GetPostDetail(c.Request.Context(), id, userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
 		return

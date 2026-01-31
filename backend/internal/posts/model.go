@@ -15,6 +15,7 @@ type Post struct {
 	EpisodeCount int       `json:"episode_count"`
 	Category     string    `json:"category"`
 	StarCount    int       `json:"star_count"`
+	Starred      bool      `json:"starred"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 }

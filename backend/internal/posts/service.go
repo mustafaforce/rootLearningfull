@@ -35,12 +35,12 @@ func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostReq
 	return post, err
 }
 
-func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string) ([]Post, error) {
-	return s.repo.List(ctx, limit, offset, query, category)
+func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
+	return s.repo.List(ctx, limit, offset, query, category, userID)
 }
 
-func (s *Service) GetPostDetail(ctx context.Context, id int) (*Post, error) {
-	return s.repo.GetByID(ctx, id)
+func (s *Service) GetPostDetail(ctx context.Context, id int, userID int) (*Post, error) {
+	return s.repo.GetByID(ctx, id, userID)
 }
 
 func (s *Service) UpdatePost(ctx context.Context, userID, postID int, req *UpdatePostRequest) (*Post, error) {
@@ -63,7 +63,7 @@ func (s *Service) UpdatePost(ctx context.Context, userID, postID int, req *Updat
 	if err := s.repo.Update(ctx, postID, req); err != nil {
 		return nil, err
 	}
-	return s.repo.GetByID(ctx, postID)
+	return s.repo.GetByID(ctx, postID, userID)
 }
 
 func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int, error) {
