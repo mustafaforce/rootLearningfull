@@ -13,6 +13,7 @@ const HomePage = () => {
     const [selectedCategory, setSelectedCategory] = useState('All');
     const navigate = useNavigate();
     const scrollYRef = useRef(0);
+    const lastUpdatedRef = useRef(0);
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
     const cacheKey = 'home_state_v1';
     const cacheTtlMs = 60 * 1000;
@@ -31,6 +32,7 @@ const HomePage = () => {
                 sessionStorage.removeItem(cacheKey);
                 return null;
             }
+            lastUpdatedRef.current = data.timestamp || 0;
             return data;
         } catch (err) {
             return null;
@@ -39,8 +41,10 @@ const HomePage = () => {
 
     const writeCache = useCallback(() => {
         try {
+            const timestamp = Date.now();
+            lastUpdatedRef.current = timestamp;
             sessionStorage.setItem(cacheKey, JSON.stringify({
-                timestamp: Date.now(),
+                timestamp,
                 userId: currentUser?.id ?? null,
                 posts,
                 selectedCategory,
@@ -59,22 +63,22 @@ const HomePage = () => {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
+    const fetchPosts = useCallback(async () => {
+        setLoading(true);
+        setError('');
+
+        try {
+            const token = localStorage.getItem('token');
+            const data = await api.get('/posts', token);
+            setPosts(data || []);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
     useEffect(() => {
-        const fetchPosts = async () => {
-            setLoading(true);
-            setError('');
-
-            try {
-                const token = localStorage.getItem('token');
-                const data = await api.get('/posts', token);
-                setPosts(data || []);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
-        };
-
         const cached = readCache();
         if (cached) {
             setPosts(cached.posts || []);
@@ -88,7 +92,7 @@ const HomePage = () => {
         }
 
         fetchPosts();
-    }, [readCache]);
+    }, [fetchPosts, readCache]);
 
     useEffect(() => {
         const save = () => {
@@ -99,6 +103,19 @@ const HomePage = () => {
         save();
         return save;
     }, [loading, writeCache]);
+
+    useEffect(() => {
+        const handleFocus = () => {
+            if (loading) return;
+            const cached = readCache();
+            const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
+            if (Date.now() - lastUpdated > cacheTtlMs) {
+                fetchPosts();
+            }
+        };
+        window.addEventListener('focus', handleFocus);
+        return () => window.removeEventListener('focus', handleFocus);
+    }, [cacheTtlMs, fetchPosts, loading, readCache]);
 
     const handleToggleStar = async (postId) => {
         const token = localStorage.getItem('token');

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
@@ -19,28 +19,120 @@ const ProfilePage = () => {
     });
     const { notify } = useToast();
     const sharedRaces = profile?.shared_races || [];
+    const scrollYRef = useRef(0);
+    const lastUpdatedRef = useRef(0);
+    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const cacheKey = 'profile_state_v1';
+    const cacheTtlMs = 60 * 1000;
+
+    const readCache = useCallback(() => {
+        try {
+            const raw = sessionStorage.getItem(cacheKey);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return null;
+            if (Date.now() - (data.timestamp || 0) > cacheTtlMs) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            if (data.userId && currentUser?.id && data.userId !== currentUser.id) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            lastUpdatedRef.current = data.timestamp || 0;
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }, [cacheKey, cacheTtlMs, currentUser?.id]);
+
+    const writeCache = useCallback(() => {
+        try {
+            const timestamp = Date.now();
+            lastUpdatedRef.current = timestamp;
+            sessionStorage.setItem(cacheKey, JSON.stringify({
+                timestamp,
+                userId: currentUser?.id ?? null,
+                profile,
+                formData,
+                scrollY: scrollYRef.current
+            }));
+        } catch (err) {
+            // Ignore cache write errors (e.g., storage full).
+        }
+    }, [cacheKey, currentUser?.id, formData, profile]);
 
     useEffect(() => {
-        const fetchProfile = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const data = await api.get('/me', token);
-                setProfile(data);
-                setFormData({
-                    name: data.name || '',
-                    bio: data.bio || '',
-                    avatar_url: data.avatar_url || '',
-                    cover_url: data.cover_url || ''
-                });
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
+        const handleScroll = () => {
+            scrollYRef.current = window.scrollY;
+        };
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    const fetchProfile = useCallback(async () => {
+        try {
+            const token = localStorage.getItem('token');
+            const data = await api.get('/me', token);
+            setProfile(data);
+            setFormData({
+                name: data.name || '',
+                bio: data.bio || '',
+                avatar_url: data.avatar_url || '',
+                cover_url: data.cover_url || ''
+            });
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setLoading(false);
+        }
+    }, []);
+
+    useEffect(() => {
+        const cached = readCache();
+        if (cached) {
+            setProfile(cached.profile || null);
+            setFormData(cached.formData || {
+                name: '',
+                bio: '',
+                avatar_url: '',
+                cover_url: ''
+            });
+            setError('');
+            setLoading(false);
+            requestAnimationFrame(() => {
+                window.scrollTo(0, cached.scrollY || 0);
+            });
+            return;
+        }
+
+        setLoading(true);
+        fetchProfile();
+    }, [fetchProfile, readCache]);
+
+    useEffect(() => {
+        const save = () => {
+            if (!loading && profile) {
+                writeCache();
             }
         };
+        save();
+        return save;
+    }, [loading, profile, writeCache]);
 
-        fetchProfile();
-    }, []);
+    useEffect(() => {
+        const handleFocus = () => {
+            if (loading) return;
+            const cached = readCache();
+            const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
+            if (Date.now() - lastUpdated > cacheTtlMs) {
+                setLoading(true);
+                fetchProfile();
+            }
+        };
+        window.addEventListener('focus', handleFocus);
+        return () => window.removeEventListener('focus', handleFocus);
+    }, [cacheTtlMs, fetchProfile, loading, readCache]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });

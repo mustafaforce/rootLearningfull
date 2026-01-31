@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
@@ -15,7 +15,53 @@ const SearchPage = () => {
     const [selectedCategory, setSelectedCategory] = useState('All');
     const searchInputRef = useRef(null);
     const requestIdRef = useRef(0);
+    const scrollYRef = useRef(0);
+    const lastUpdatedRef = useRef(0);
+    const isRestoringRef = useRef(false);
+    const skipFetchRef = useRef(false);
     const location = useLocation();
+    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const cacheKey = 'search_state_v1';
+    const cacheTtlMs = 60 * 1000;
+
+    const readCache = useCallback(() => {
+        try {
+            const raw = sessionStorage.getItem(cacheKey);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return null;
+            if (Date.now() - (data.timestamp || 0) > cacheTtlMs) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            if (data.userId && currentUser?.id && data.userId !== currentUser.id) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            lastUpdatedRef.current = data.timestamp || 0;
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }, [cacheKey, cacheTtlMs, currentUser?.id]);
+
+    const writeCache = useCallback(() => {
+        try {
+            const timestamp = Date.now();
+            lastUpdatedRef.current = timestamp;
+            sessionStorage.setItem(cacheKey, JSON.stringify({
+                timestamp,
+                userId: currentUser?.id ?? null,
+                posts,
+                searchQuery,
+                debouncedQuery,
+                selectedCategory,
+                scrollY: scrollYRef.current
+            }));
+        } catch (err) {
+            // Ignore cache write errors (e.g., storage full).
+        }
+    }, [cacheKey, currentUser?.id, posts, searchQuery, debouncedQuery, selectedCategory]);
 
     useEffect(() => {
         if (location.state?.focusSearch) {
@@ -23,6 +69,32 @@ const SearchPage = () => {
             searchInputRef.current?.select();
         }
     }, [location.state]);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            scrollYRef.current = window.scrollY;
+        };
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
+
+    useEffect(() => {
+        const cached = readCache();
+        if (cached) {
+            isRestoringRef.current = true;
+            skipFetchRef.current = true;
+            setPosts(cached.posts || []);
+            setSearchQuery(cached.searchQuery || '');
+            setDebouncedQuery(cached.debouncedQuery ?? cached.searchQuery ?? '');
+            setSelectedCategory(cached.selectedCategory || 'All');
+            setError('');
+            setLoading(false);
+            requestAnimationFrame(() => {
+                window.scrollTo(0, cached.scrollY || 0);
+                isRestoringRef.current = false;
+            });
+        }
+    }, [readCache]);
 
     useEffect(() => {
         const debounceTimer = setTimeout(() => {
@@ -33,42 +105,48 @@ const SearchPage = () => {
     }, [searchQuery]);
 
     useEffect(() => {
+        if (isRestoringRef.current) return;
         setSelectedCategory('All');
     }, [debouncedQuery]);
 
-    useEffect(() => {
-        const fetchPosts = async () => {
-            if (!debouncedQuery && selectedCategory === 'All') {
-                setPosts([]);
-                setLoading(false);
-                setError('');
-                return;
-            }
-
-            const requestId = ++requestIdRef.current;
-            setLoading(true);
+    const fetchPosts = useCallback(async (queryValue = debouncedQuery, categoryValue = selectedCategory) => {
+        if (!queryValue && categoryValue === 'All') {
+            setPosts([]);
+            setLoading(false);
             setError('');
+            return;
+        }
 
-            try {
-                const token = localStorage.getItem('token');
-                const params = new URLSearchParams();
-                if (debouncedQuery) params.set('q', debouncedQuery);
-                if (selectedCategory !== 'All') params.set('category', selectedCategory);
-                const endpoint = params.toString() ? `/posts?${params.toString()}` : '/posts';
-                const data = await api.get(endpoint, token);
-                if (requestId !== requestIdRef.current) return;
-                setPosts(data || []);
-            } catch (err) {
-                if (requestId !== requestIdRef.current) return;
-                setError(err.message);
-            } finally {
-                if (requestId !== requestIdRef.current) return;
-                setLoading(false);
-            }
-        };
+        const requestId = ++requestIdRef.current;
+        setLoading(true);
+        setError('');
+
+        try {
+            const token = localStorage.getItem('token');
+            const params = new URLSearchParams();
+            if (queryValue) params.set('q', queryValue);
+            if (categoryValue !== 'All') params.set('category', categoryValue);
+            const endpoint = params.toString() ? `/posts?${params.toString()}` : '/posts';
+            const data = await api.get(endpoint, token);
+            if (requestId !== requestIdRef.current) return;
+            setPosts(data || []);
+        } catch (err) {
+            if (requestId !== requestIdRef.current) return;
+            setError(err.message);
+        } finally {
+            if (requestId !== requestIdRef.current) return;
+            setLoading(false);
+        }
+    }, [debouncedQuery, selectedCategory]);
+
+    useEffect(() => {
+        if (skipFetchRef.current) {
+            skipFetchRef.current = false;
+            return;
+        }
 
         fetchPosts();
-    }, [debouncedQuery, selectedCategory]);
+    }, [debouncedQuery, fetchPosts, selectedCategory]);
 
     useEffect(() => {
         const handleShortcut = (event) => {
@@ -98,6 +176,31 @@ const SearchPage = () => {
         window.addEventListener('keydown', handleShortcut);
         return () => window.removeEventListener('keydown', handleShortcut);
     }, [searchQuery]);
+
+    useEffect(() => {
+        const save = () => {
+            if (!loading) {
+                writeCache();
+            }
+        };
+        save();
+        return save;
+    }, [loading, writeCache]);
+
+    useEffect(() => {
+        const handleFocus = () => {
+            if (loading) return;
+            const cached = readCache();
+            const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
+            if (Date.now() - lastUpdated > cacheTtlMs) {
+                if (debouncedQuery || selectedCategory !== 'All') {
+                    fetchPosts();
+                }
+            }
+        };
+        window.addEventListener('focus', handleFocus);
+        return () => window.removeEventListener('focus', handleFocus);
+    }, [cacheTtlMs, debouncedQuery, fetchPosts, loading, readCache, selectedCategory]);
 
     const handleToggleStar = async (postId) => {
         const token = localStorage.getItem('token');
