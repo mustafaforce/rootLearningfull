@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
@@ -12,6 +12,52 @@ const HomePage = () => {
     const [error, setError] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const navigate = useNavigate();
+    const scrollYRef = useRef(0);
+    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const cacheKey = 'home_state_v1';
+    const cacheTtlMs = 60 * 1000;
+
+    const readCache = useCallback(() => {
+        try {
+            const raw = sessionStorage.getItem(cacheKey);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return null;
+            if (Date.now() - (data.timestamp || 0) > cacheTtlMs) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            if (data.userId && currentUser?.id && data.userId !== currentUser.id) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }, [cacheKey, cacheTtlMs, currentUser?.id]);
+
+    const writeCache = useCallback(() => {
+        try {
+            sessionStorage.setItem(cacheKey, JSON.stringify({
+                timestamp: Date.now(),
+                userId: currentUser?.id ?? null,
+                posts,
+                selectedCategory,
+                scrollY: scrollYRef.current
+            }));
+        } catch (err) {
+            // Ignore cache write errors (e.g., storage full).
+        }
+    }, [cacheKey, currentUser?.id, posts, selectedCategory]);
+
+    useEffect(() => {
+        const handleScroll = () => {
+            scrollYRef.current = window.scrollY;
+        };
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
+    }, []);
 
     useEffect(() => {
         const fetchPosts = async () => {
@@ -29,8 +75,30 @@ const HomePage = () => {
             }
         };
 
+        const cached = readCache();
+        if (cached) {
+            setPosts(cached.posts || []);
+            setSelectedCategory(cached.selectedCategory || 'All');
+            setError('');
+            setLoading(false);
+            requestAnimationFrame(() => {
+                window.scrollTo(0, cached.scrollY || 0);
+            });
+            return;
+        }
+
         fetchPosts();
-    }, []);
+    }, [readCache]);
+
+    useEffect(() => {
+        const save = () => {
+            if (!loading) {
+                writeCache();
+            }
+        };
+        save();
+        return save;
+    }, [loading, writeCache]);
 
     const handleToggleStar = async (postId) => {
         const token = localStorage.getItem('token');
