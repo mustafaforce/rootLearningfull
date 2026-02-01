@@ -44,12 +44,13 @@ func (h *Handler) List(c *gin.Context) {
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 	query := strings.TrimSpace(c.Query("q"))
 	category := strings.TrimSpace(c.Query("category"))
+	ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
 	if strings.EqualFold(category, "all") {
 		category = ""
 	}
 
 	userID, _ := middleware.OptionalUserID(c)
-	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, userID)
+	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, ownerID, userID)
 	if err != nil {
 		log.Printf("posts list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})

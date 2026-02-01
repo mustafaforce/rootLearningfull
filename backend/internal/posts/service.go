@@ -35,8 +35,8 @@ func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostReq
 	return post, err
 }
 
-func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
-	return s.repo.List(ctx, limit, offset, query, category, userID)
+func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, ownerID, userID int) ([]Post, error) {
+	return s.repo.List(ctx, limit, offset, query, category, ownerID, userID)
 }
 
 func (s *Service) GetPostDetail(ctx context.Context, id int, userID int) (*Post, error) {

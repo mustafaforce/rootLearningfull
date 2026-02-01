@@ -77,7 +77,7 @@ func (r *Repository) Update(ctx context.Context, postID int, req *UpdatePostRequ
 	return err
 }
 
-func (r *Repository) List(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
+func (r *Repository) List(ctx context.Context, limit, offset int, query, category string, ownerID, userID int) ([]Post, error) {
 	baseQuery := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,
 	                 COALESCE(lp.category, '') AS category,
@@ -89,6 +89,10 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 
 	var conditions []string
 	args := []interface{}{userID}
+	if ownerID > 0 {
+		conditions = append(conditions, "lp.owner_user_id = ?")
+		args = append(args, ownerID)
+	}
 	if strings.TrimSpace(category) != "" {
 		conditions = append(conditions, "lp.category = ?")
 		args = append(args, category)
