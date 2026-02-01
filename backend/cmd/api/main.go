@@ -3,6 +3,8 @@ package main
 import (
 	"log"
 	"os"
+	"strconv"
+	"strings"
 
 	"root-learning-backend/internal/auth"
 	"root-learning-backend/internal/comments"
@@ -11,8 +13,8 @@ import (
 	"root-learning-backend/internal/middleware"
 	"root-learning-backend/internal/posts"
 	"root-learning-backend/internal/progress"
-	"root-learning-backend/internal/users"
 	"root-learning-backend/internal/uploads"
+	"root-learning-backend/internal/users"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -25,6 +27,8 @@ func main() {
 		log.Println("Warning: .env file not found")
 	}
 
+	applyGinMode()
+
 	// Initialize database
 	database.InitDB()
 
@@ -32,7 +36,8 @@ func main() {
 	r := gin.Default()
 
 	// CORS middleware
-	r.Use(cors.AllowAll())
+	r.Use(buildCORSMiddleware())
+	configureTrustedProxies(r)
 
 	// Initialize features
 	authRepo := auth.NewRepository()
@@ -154,4 +159,89 @@ func main() {
 	if err := r.Run(":" + port); err != nil {
 		log.Fatal("Failed to start server:", err)
 	}
+}
+
+func applyGinMode() {
+	if mode := strings.TrimSpace(os.Getenv("GIN_MODE")); mode != "" {
+		gin.SetMode(mode)
+		return
+	}
+	env := strings.ToLower(strings.TrimSpace(os.Getenv("APP_ENV")))
+	if env == "" {
+		env = strings.ToLower(strings.TrimSpace(os.Getenv("ENV")))
+	}
+	if env == "production" || env == "prod" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+}
+
+func buildCORSMiddleware() gin.HandlerFunc {
+	allowedOrigins := splitEnvList("CORS_ALLOWED_ORIGINS")
+	if len(allowedOrigins) == 0 {
+		return cors.AllowAll()
+	}
+
+	options := cors.Options{
+		AllowedOrigins:   allowedOrigins,
+		AllowedMethods:   []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"Authorization", "Content-Type", "Accept", "Origin"},
+		ExposedHeaders:   []string{"Content-Length"},
+		AllowCredentials: envBool("CORS_ALLOW_CREDENTIALS", false),
+		MaxAge:           envInt("CORS_MAX_AGE", 43200),
+	}
+
+	return cors.New(options)
+}
+
+func configureTrustedProxies(r *gin.Engine) {
+	proxies := splitEnvList("TRUSTED_PROXIES")
+	var err error
+	if len(proxies) == 0 {
+		err = r.SetTrustedProxies(nil)
+	} else {
+		err = r.SetTrustedProxies(proxies)
+	}
+	if err != nil {
+		log.Printf("Failed to set trusted proxies: %v", err)
+	}
+}
+
+func splitEnvList(key string) []string {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return nil
+	}
+	parts := strings.Split(raw, ",")
+	out := make([]string, 0, len(parts))
+	for _, part := range parts {
+		value := strings.TrimSpace(part)
+		if value != "" {
+			out = append(out, value)
+		}
+	}
+	return out
+}
+
+func envBool(key string, fallback bool) bool {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	parsed, err := strconv.ParseBool(raw)
+	if err != nil {
+		return fallback
+	}
+	return parsed
+}
+
+func envInt(key string, fallback int) int {
+	raw := strings.TrimSpace(os.Getenv(key))
+	if raw == "" {
+		return fallback
+	}
+	parsed, err := strconv.Atoi(raw)
+	if err != nil {
+		return fallback
+	}
+	return parsed
 }
