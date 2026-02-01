@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../../../lib/api';
 import Button from '../../../components/ui/Button';
+import { useToast } from '../../../components/ui/ToastProvider';
 import './CommentThread.css';
+import { MessageCircle } from 'lucide-react';
 
 const CommentItem = ({ comment, onReply, onVote, onDelete, currentUserId }) => {
     const [showReplyForm, setShowReplyForm] = useState(false);
@@ -69,6 +71,7 @@ const CommentThread = ({ postId, episodeId }) => {
     const [newComment, setNewComment] = useState('');
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const { notify } = useToast();
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
 
     const fetchComments = async () => {
@@ -95,7 +98,7 @@ const CommentThread = ({ postId, episodeId }) => {
             setNewComment('');
             fetchComments();
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -105,7 +108,7 @@ const CommentThread = ({ postId, episodeId }) => {
             await api.post(`/comments/${parentID}/replies`, { body }, token);
             fetchComments();
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -115,7 +118,7 @@ const CommentThread = ({ postId, episodeId }) => {
             await api.post(`/comments/${commentID}/vote`, {}, token);
             fetchComments();
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -126,11 +129,11 @@ const CommentThread = ({ postId, episodeId }) => {
             await api.delete(`/comments/${commentID}`, token);
             fetchComments();
         } catch (err) {
-            alert(err.message);
+            notify(err.message, { type: 'error' });
         }
     };
 
-    if (loading) return <div>Loading comments...</div>;
+    if (loading) return <div className="animate-pulse">Loading comments...</div>;
 
     return (
         <div className="comment-thread">
@@ -148,7 +151,11 @@ const CommentThread = ({ postId, episodeId }) => {
 
             <div className="comments-list">
                 {comments.length === 0 ? (
-                    <p className="no-comments">No comments yet. Be the first to start a discussion!</p>
+                    <div className="empty-state">
+                        <MessageCircle className="empty-state-icon" />
+                        <h4 className="empty-state-title">No comments yet</h4>
+                        <p className="empty-state-text">Be the first to start a discussion.</p>
+                    </div>
                 ) : (
                     comments.map((comment) => (
                         <CommentItem

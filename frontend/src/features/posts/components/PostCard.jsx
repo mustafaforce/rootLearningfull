@@ -1,35 +1,142 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-const PostCard = ({ post }) => {
+const PostCard = ({ post, onStarToggle }) => {
+    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const starCount = post.star_count ?? post.stars ?? 0;
+    const [isStarred, setIsStarred] = useState(Boolean(post.starred));
+    const [isStarring, setIsStarring] = useState(false);
+    const [isCelebrating, setIsCelebrating] = useState(false);
+    const celebrationTimer = useRef(null);
+
+    useEffect(() => {
+        setIsStarred(Boolean(post.starred));
+    }, [post.starred]);
+
+    useEffect(() => {
+        return () => {
+            if (celebrationTimer.current) {
+                clearTimeout(celebrationTimer.current);
+            }
+        };
+    }, []);
+
+    const triggerCelebration = () => {
+        if (celebrationTimer.current) {
+            clearTimeout(celebrationTimer.current);
+        }
+        setIsCelebrating(true);
+        celebrationTimer.current = setTimeout(() => {
+            setIsCelebrating(false);
+        }, 700);
+    };
+
+    const handleStarClick = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!onStarToggle || isStarring) return;
+
+        try {
+            setIsStarring(true);
+            const result = await onStarToggle(post.id);
+            if (result && typeof result.starred === 'boolean') {
+                setIsStarred(result.starred);
+                if (result.starred) {
+                    triggerCelebration();
+                }
+            }
+        } catch (err) {
+            // Keep the UI stable if the request fails.
+        } finally {
+            setIsStarring(false);
+        }
+    };
+
+    const formatDate = (value) => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleDateString();
+    };
+
     return (
-        <div className="card post-card animate-fade-in" style={{ padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <Link to={`/posts/${post.id}`}>
+        <article className="post-card animate-fade-in">
+            <Link to={`/posts/${post.id}`} className="post-card-media">
                 {post.cover_url ? (
-                    <img src={post.cover_url} alt={post.title} className="post-cover" />
+                    <img src={post.cover_url} alt={post.title} className="post-card-cover" />
                 ) : (
-                    <div className="post-cover-placeholder">
-                        {post.source_type?.toUpperCase()}
+                    <div className="post-card-cover-placeholder">
+                        {post.title?.charAt(0)?.toUpperCase() || 'F'}
                     </div>
                 )}
             </Link>
-            <div className="post-content" style={{ padding: '1.5rem' }}>
-                <div className="post-meta">
-                    <span className={`post-badge ${post.source_type}`}>{post.source_type}</span>
-                    <span className="post-date">{new Date(post.created_at).toLocaleDateString()}</span>
+            <div className="post-card-body">
+                <div className="post-card-header">
+                    <Link to={`/users/${post.owner_user_id}`} className="post-owner-link" onClick={(event) => event.stopPropagation()}>
+                        {post.owner_avatar_url ? (
+                            <img src={post.owner_avatar_url} alt={post.owner_name} />
+                        ) : (
+                            <div className="post-owner-avatar-placeholder">
+                                {post.owner_name?.charAt(0)?.toUpperCase() || 'U'}
+                            </div>
+                        )}
+                        <span>{post.owner_name || 'Unknown'}</span>
+                    </Link>
+                    <span className="post-date">{formatDate(post.created_at)}</span>
                 </div>
-                <Link to={`/posts/${post.id}`}>
-                    <h3 className="post-title-link">{post.title}</h3>
+
+                <Link to={`/posts/${post.id}`} className="post-card-title">
+                    {post.title}
                 </Link>
                 <p className="post-description">{post.description}</p>
-                <div className="post-footer">
-                    <Link to={`/posts/${post.id}`} className="view-link">
-                        View Race
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
-                    </Link>
+
+                <div className="post-card-meta">
+                    <span className="post-chip">{post.episode_count ?? 0} episodes</span>
+                    {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
+                </div>
+
+                <div className="post-card-actions">
+                    <button
+                        type="button"
+                        className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
+                        onClick={handleStarClick}
+                        disabled={isStarring || !onStarToggle}
+                        aria-label={`${starCount} stars`}
+                    >
+                        <span className="star-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                            </svg>
+                        </span>
+                        <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
+                        <span className="star-count">{starCount}</span>
+                        <span className="confetti-burst" aria-hidden="true"></span>
+                    </button>
+                    <div className="post-card-links">
+                        {post.source_url && (
+                            <a
+                                className="post-source-link"
+                                href={post.source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={(event) => event.stopPropagation()}
+                            >
+                                Source
+                            </a>
+                        )}
+                        {currentUser?.id === post.owner_user_id && (
+                            <Link to={`/posts/${post.id}/edit`} className="post-edit-link" onClick={(event) => event.stopPropagation()}>
+                                Edit
+                            </Link>
+                        )}
+                        <Link to={`/posts/${post.id}`} className="view-link">
+                            View
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+                        </Link>
+                    </div>
                 </div>
             </div>
-        </div>
+        </article>
     );
 };
 

@@ -1,10 +1,16 @@
 package posts
 
-import "context"
+import (
+	"context"
+	"errors"
+)
 
 type Service struct {
 	repo *Repository
 }
+
+var ErrPostNotFound = errors.New("post not found")
+var ErrUnauthorized = errors.New("unauthorized")
 
 func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
@@ -12,16 +18,14 @@ func NewService(repo *Repository) *Service {
 
 func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostRequest) (*Post, error) {
 	post := &Post{
-		OwnerUserID: ownerID,
-		Title:       req.Title,
-		Description: req.Description,
-		SourceType:  req.SourceType,
-		SourceURL:   req.SourceURL,
-		CoverURL:    req.CoverURL,
-		Visibility:  req.Visibility,
-	}
-	if post.Visibility == "" {
-		post.Visibility = "public"
+		OwnerUserID:  ownerID,
+		Title:        req.Title,
+		Description:  req.Description,
+		SourceType:   req.SourceType,
+		SourceURL:    req.SourceURL,
+		CoverURL:     req.CoverURL,
+		EpisodeCount: req.EpisodeCount,
+		Category:     req.Category,
 	}
 	if post.SourceType == "" {
 		post.SourceType = "other"
@@ -31,10 +35,65 @@ func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostReq
 	return post, err
 }
 
-func (s *Service) GetPosts(ctx context.Context, limit, offset int) ([]Post, error) {
-	return s.repo.List(ctx, limit, offset)
+func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
+	return s.repo.List(ctx, limit, offset, query, category, userID)
 }
 
-func (s *Service) GetPostDetail(ctx context.Context, id int) (*Post, error) {
-	return s.repo.GetByID(ctx, id)
+func (s *Service) GetPostDetail(ctx context.Context, id int, userID int) (*Post, error) {
+	return s.repo.GetByID(ctx, id, userID)
+}
+
+func (s *Service) UpdatePost(ctx context.Context, userID, postID int, req *UpdatePostRequest) (*Post, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+
+	isOwner, err := s.repo.IsOwner(ctx, postID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !isOwner {
+		return nil, ErrUnauthorized
+	}
+
+	if err := s.repo.Update(ctx, postID, req); err != nil {
+		return nil, err
+	}
+	return s.repo.GetByID(ctx, postID, userID)
+}
+
+func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return false, 0, err
+	}
+	if !exists {
+		return false, 0, ErrPostNotFound
+	}
+
+	hasStar, err := s.repo.HasStar(ctx, postID, userID)
+	if err != nil {
+		return false, 0, err
+	}
+
+	if hasStar {
+		if err := s.repo.RemoveStar(ctx, postID, userID); err != nil {
+			return false, 0, err
+		}
+	} else {
+		if err := s.repo.AddStar(ctx, postID, userID); err != nil {
+			return false, 0, err
+		}
+	}
+
+	starCount, err := s.repo.CountStars(ctx, postID)
+	if err != nil {
+		return !hasStar, 0, err
+	}
+
+	return !hasStar, starCount, nil
 }

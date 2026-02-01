@@ -1,8 +1,12 @@
 package posts
 
 import (
+	"log"
 	"net/http"
 	"strconv"
+	"strings"
+
+	"root-learning-backend/internal/middleware"
 
 	"github.com/gin-gonic/gin"
 )
@@ -35,9 +39,16 @@ func (h *Handler) Create(c *gin.Context) {
 func (h *Handler) List(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	query := strings.TrimSpace(c.Query("q"))
+	category := strings.TrimSpace(c.Query("category"))
+	if strings.EqualFold(category, "all") {
+		category = ""
+	}
 
-	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset)
+	userID, _ := middleware.OptionalUserID(c)
+	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, userID)
 	if err != nil {
+		log.Printf("posts list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})
 		return
 	}
@@ -52,11 +63,64 @@ func (h *Handler) GetByID(c *gin.Context) {
 		return
 	}
 
-	post, err := h.service.GetPostDetail(c.Request.Context(), id)
+	userID, _ := middleware.OptionalUserID(c)
+	post, err := h.service.GetPostDetail(c.Request.Context(), id, userID)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
 		return
 	}
 
 	c.JSON(http.StatusOK, post)
+}
+
+func (h *Handler) Update(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	var req UpdatePostRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	post, err := h.service.UpdatePost(c.Request.Context(), userID, id, &req)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		if err == ErrUnauthorized {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to edit this post"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update post"})
+		return
+	}
+
+	c.JSON(http.StatusOK, post)
+}
+
+func (h *Handler) ToggleStar(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	starred, starCount, err := h.service.ToggleStar(c.Request.Context(), postID, userID)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update star"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"starred": starred, "star_count": starCount})
 }

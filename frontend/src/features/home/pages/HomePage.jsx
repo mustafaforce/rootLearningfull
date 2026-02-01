@@ -1,7 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
+import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
 import { api } from '../../../lib/api';
 
@@ -9,58 +11,417 @@ const HomePage = () => {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [selectedCategory, setSelectedCategory] = useState('All');
+    const [offset, setOffset] = useState(0);
+    const [hasMore, setHasMore] = useState(false);
+    const [loadingMore, setLoadingMore] = useState(false);
+    const scrollYRef = useRef(0);
+    const lastUpdatedRef = useRef(0);
+    const loadMoreRef = useRef(null);
+    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const cacheKey = 'home_state_v1';
+    const seenKey = 'home_seen_posts_v1';
+    const cacheTtlMs = 60 * 1000;
+    const pageSize = 12;
+    const seenIdsRef = useRef(null);
+    const orderMapRef = useRef(new Map());
+
+    if (seenIdsRef.current === null) {
+        try {
+            const stored = JSON.parse(localStorage.getItem(seenKey) || '[]');
+            seenIdsRef.current = new Set(Array.isArray(stored) ? stored : []);
+        } catch (err) {
+            seenIdsRef.current = new Set();
+        }
+    }
+
+    const readCache = useCallback(() => {
+        try {
+            const raw = sessionStorage.getItem(cacheKey);
+            if (!raw) return null;
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return null;
+            if (Date.now() - (data.timestamp || 0) > cacheTtlMs) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            if (data.userId && currentUser?.id && data.userId !== currentUser.id) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
+            lastUpdatedRef.current = data.timestamp || 0;
+            return data;
+        } catch (err) {
+            return null;
+        }
+    }, [cacheKey, cacheTtlMs, currentUser?.id]);
+
+    const writeCache = useCallback(() => {
+        try {
+            const timestamp = Date.now();
+            lastUpdatedRef.current = timestamp;
+            sessionStorage.setItem(cacheKey, JSON.stringify({
+                timestamp,
+                userId: currentUser?.id ?? null,
+                posts,
+                selectedCategory,
+                offset,
+                hasMore,
+                scrollY: scrollYRef.current
+            }));
+        } catch (err) {
+            // Ignore cache write errors (e.g., storage full).
+        }
+    }, [cacheKey, currentUser?.id, hasMore, offset, posts, selectedCategory]);
 
     useEffect(() => {
-        const fetchPosts = async () => {
-            try {
-                const token = localStorage.getItem('token');
-                const data = await api.get('/posts', token);
-                setPosts(data || []);
-            } catch (err) {
-                setError(err.message);
-            } finally {
-                setLoading(false);
-            }
+        const handleScroll = () => {
+            scrollYRef.current = window.scrollY;
         };
-
-        fetchPosts();
+        window.addEventListener('scroll', handleScroll, { passive: true });
+        return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    return (
-        <Layout>
-            <div className="page-header">
-                <div>
-                    <h1 className="page-title">Discovery Feed</h1>
-                    <p className="page-subtitle">Join an active learning race or start your own.</p>
-                </div>
-                <Link to="/posts/new">
-                    <Button>+ New Race</Button>
-                </Link>
-            </div>
+    const mergeUnique = useCallback((current, next) => {
+        const seen = new Set(current.map((post) => post.id));
+        const merged = [...current];
+        next.forEach((post) => {
+            if (!seen.has(post.id)) {
+                seen.add(post.id);
+                merged.push(post);
+            }
+        });
+        return merged;
+    }, []);
 
-            {loading ? (
-                <div className="grid grid-cols-3">
-                    {[1, 2, 3].map(i => (
-                        <div key={i} className="card animate-pulse" style={{ height: '300px', background: '#f1f5f9' }}></div>
-                    ))}
-                </div>
-            ) : error ? (
-                <div className="error">{error}</div>
-            ) : posts.length === 0 ? (
-                <div className="empty-state" style={{ textAlign: 'center', padding: '5rem', border: '2px dashed var(--border)', borderRadius: 'var(--radius)' }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '0.5rem' }}>No races found</h3>
-                    <p style={{ color: 'var(--muted-foreground)', marginBottom: '1.5rem' }}>Be the first one to start a learning race!</p>
-                    <Link to="/posts/new">
-                        <Button variant="secondary">Create a Post</Button>
-                    </Link>
-                </div>
-            ) : (
-                <div className="grid grid-cols-3">
-                    {posts.map(post => (
-                        <PostCard key={post.id} post={post} />
-                    ))}
+    const fetchPosts = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (append) {
+            setLoadingMore(true);
+        } else {
+            setLoading(true);
+        }
+        setError('');
+
+        try {
+            const token = localStorage.getItem('token');
+            const data = await api.get(`/posts?limit=${pageSize}&offset=${offsetValue}`, token);
+            const nextPosts = data || [];
+            if (append) {
+                setPosts((prev) => mergeUnique(prev, nextPosts));
+            } else {
+                setPosts(nextPosts);
+            }
+            setOffset(offsetValue + nextPosts.length);
+            setHasMore(nextPosts.length === pageSize);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            if (append) {
+                setLoadingMore(false);
+            } else {
+                setLoading(false);
+            }
+        }
+    }, [mergeUnique, pageSize]);
+
+    useEffect(() => {
+        const cached = readCache();
+        if (cached) {
+            setPosts(cached.posts || []);
+            setSelectedCategory(cached.selectedCategory || 'All');
+            setOffset(typeof cached.offset === 'number' ? cached.offset : (cached.posts?.length || 0));
+            setHasMore(typeof cached.hasMore === 'boolean' ? cached.hasMore : (cached.posts?.length === pageSize));
+            setError('');
+            setLoading(false);
+            requestAnimationFrame(() => {
+                window.scrollTo(0, cached.scrollY || 0);
+            });
+            return;
+        }
+
+        fetchPosts();
+    }, [fetchPosts, readCache]);
+
+    useEffect(() => {
+        const save = () => {
+            if (!loading) {
+                writeCache();
+            }
+        };
+        save();
+        return save;
+    }, [loading, writeCache]);
+
+    useEffect(() => {
+        const handleFocus = () => {
+            if (loading) return;
+            const cached = readCache();
+            const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
+            if (Date.now() - lastUpdated > cacheTtlMs) {
+                fetchPosts({ append: false, offsetValue: 0 });
+            }
+        };
+        window.addEventListener('focus', handleFocus);
+        return () => window.removeEventListener('focus', handleFocus);
+    }, [cacheTtlMs, fetchPosts, loading, readCache]);
+
+    useEffect(() => {
+        const node = loadMoreRef.current;
+        const canLoadMore = hasMore && !loading && !loadingMore && !error;
+        if (!node || !canLoadMore) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore && !error) {
+                fetchPosts({ append: true, offsetValue: offset });
+            }
+        }, { rootMargin: '200px' });
+
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [error, fetchPosts, hasMore, loading, loadingMore, offset]);
+
+    const handleToggleStar = async (postId) => {
+        const token = localStorage.getItem('token');
+        if (!token) {
+            throw new Error('Please log in to star posts');
+        }
+        const result = await api.post(`/posts/${postId}/star`, {}, token);
+        setPosts((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, star_count: result.star_count, starred: result.starred }
+                : post
+        )));
+        return result;
+    };
+
+    const orderedPosts = useMemo(() => {
+        return [...posts].sort((a, b) => {
+            const aTime = new Date(a.created_at || 0).getTime();
+            const bTime = new Date(b.created_at || 0).getTime();
+            return bTime - aTime;
+        });
+    }, [posts]);
+
+    const categories = useMemo(() => {
+        const counts = posts.reduce((acc, post) => {
+            const category = post.category?.trim();
+            if (!category) return acc;
+            acc[category] = (acc[category] || 0) + 1;
+            return acc;
+        }, {});
+        return Object.entries(counts)
+            .sort((a, b) => b[1] - a[1])
+            .map(([category, count]) => ({ category, count }));
+    }, [posts]);
+
+    const getOrderValue = useCallback((postId) => {
+        if (!orderMapRef.current.has(postId)) {
+            orderMapRef.current.set(postId, Math.random());
+        }
+        return orderMapRef.current.get(postId);
+    }, []);
+
+    const visiblePosts = useMemo(() => {
+        const filtered = selectedCategory === 'All'
+            ? posts
+            : posts.filter((post) => post.category === selectedCategory);
+
+        return [...filtered].sort((a, b) => {
+            const aSeen = seenIdsRef.current.has(a.id) ? 1 : 0;
+            const bSeen = seenIdsRef.current.has(b.id) ? 1 : 0;
+            if (aSeen !== bSeen) return aSeen - bSeen;
+            return getOrderValue(a.id) - getOrderValue(b.id);
+        });
+    }, [getOrderValue, posts, selectedCategory]);
+
+    const stats = useMemo(() => {
+        const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
+        const topCategories = categories.slice(0, 4);
+        return {
+            totalStars,
+            categoriesCount: categories.length,
+            topCategories,
+            recentPosts: orderedPosts.slice(0, 3)
+        };
+    }, [categories, orderedPosts, posts]);
+
+    useEffect(() => {
+        if (!visiblePosts.length) return;
+        const nextSeen = new Set(seenIdsRef.current);
+        visiblePosts.slice(0, pageSize).forEach((post) => {
+            if (post?.id != null) {
+                nextSeen.add(post.id);
+            }
+        });
+        seenIdsRef.current = nextSeen;
+        try {
+            localStorage.setItem(seenKey, JSON.stringify(Array.from(nextSeen)));
+        } catch (err) {
+            // Ignore storage errors.
+        }
+    }, [pageSize, seenKey, visiblePosts]);
+
+    return (
+        <Layout
+            sidebar={(
+                <div className="sidebar-section">
+                    <div className="sidebar-section-title">Categories</div>
+                    <div className="sidebar-chip-list">
+                        <button
+                            type="button"
+                            className={`sidebar-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                            onClick={() => setSelectedCategory('All')}
+                        >
+                            All ({posts.length})
+                        </button>
+                        {categories.map(({ category, count }) => (
+                            <button
+                                key={category}
+                                type="button"
+                                className={`sidebar-chip ${selectedCategory === category ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory(category)}
+                            >
+                                {category} ({count})
+                            </button>
+                        ))}
+                    </div>
                 </div>
             )}
+        >
+            <div className="feed-layout">
+                <section className="feed-main">
+                    <div className="feed-hero">
+                        <div>
+                            <div className="feed-hero-kicker">Freemind</div>
+                            <h1 className="feed-hero-title">Discovery Feed</h1>
+                                    <p className="feed-hero-subtitle">Follow learning races, star what inspires you, and start your own.</p>
+                                </div>
+                                <div className="feed-actions">
+                                    <Link to="/posts/new">
+                                        <Button>Start a Race</Button>
+                                    </Link>
+                                </div>
+                            </div>
+
+                    {loading ? (
+                        <div className="feed-list">
+                            {[1, 2, 3].map(i => (
+                                <div key={i} className="feed-skeleton">
+                                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                                    <div className="skeleton skeleton-line"></div>
+                                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                                    <div className="skeleton skeleton-line"></div>
+                                </div>
+                            ))}
+                        </div>
+                    ) : error ? (
+                        <StatusCard
+                            title="Couldn't load the feed"
+                            message={error}
+                            icon={AlertTriangle}
+                            variant="error"
+                        />
+                    ) : posts.length === 0 ? (
+                        <div className="empty-state">
+                            <Sparkles className="empty-state-icon" />
+                            <h3 className="empty-state-title">No races found</h3>
+                            <p className="empty-state-text">Be the first one to start a learning race!</p>
+                            <Link to="/posts/new">
+                                <Button variant="secondary">Create a Post</Button>
+                            </Link>
+                        </div>
+                    ) : (
+                        <>
+                            <div className="feed-controls feed-controls--sticky">
+                                <div className="feed-filters">
+                                    <span className="feed-filter-label">Browse</span>
+                                    <span className="feed-filter-meta">{selectedCategory === 'All' ? 'All races' : selectedCategory}</span>
+                                </div>
+                            </div>
+                            {visiblePosts.length === 0 ? (
+                                <div className="empty-state">
+                                    <Sparkles className="empty-state-icon" />
+                                    <h3 className="empty-state-title">No races in {selectedCategory}</h3>
+                                    <p className="empty-state-text">Try another category or start a new race.</p>
+                                    <div className="feed-empty-actions">
+                                        <button
+                                            type="button"
+                                            className="filter-chip"
+                                            onClick={() => setSelectedCategory('All')}
+                                        >
+                                            View all
+                                        </button>
+                                        <Link to="/posts/new">
+                                            <Button variant="secondary">Create a Post</Button>
+                                        </Link>
+                                    </div>
+                                </div>
+                            ) : (
+                                <>
+                                    <div className="feed-list">
+                                        {visiblePosts.map(post => (
+                                            <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                        ))}
+                                    </div>
+                                    {(loadingMore || hasMore) && (
+                                        <div className="feed-load-more">
+                                            {loadingMore ? 'Loading more races...' : 'Scroll for more'}
+                                        </div>
+                                    )}
+                                    <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
+                                </>
+                            )}
+                        </>
+                    )}
+                </section>
+
+                <aside className="feed-sidebar">
+                    <div className="feed-panel">
+                        <h3 className="feed-panel-title">Community Pulse</h3>
+                        <div className="feed-stat">
+                            <span>Active races</span>
+                            <span>{posts.length}</span>
+                        </div>
+                        <div className="feed-stat">
+                            <span>Total stars</span>
+                            <span>{stats.totalStars}</span>
+                        </div>
+                        <div className="feed-stat">
+                            <span>Categories</span>
+                            <span>{stats.categoriesCount}</span>
+                        </div>
+                    </div>
+
+                    <div className="feed-panel">
+                        <h3 className="feed-panel-title">Top Categories</h3>
+                        {stats.topCategories.length ? (
+                            <div className="feed-tag-list">
+                                {stats.topCategories.map(({ category, count }) => (
+                                    <span key={category} className="post-chip">
+                                        {category} · {count}
+                                    </span>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="feed-muted">No categories yet.</p>
+                        )}
+                    </div>
+
+                    <div className="feed-panel">
+                        <h3 className="feed-panel-title">Recently Added</h3>
+                        <div className="feed-recent-list">
+                            {stats.recentPosts.length ? stats.recentPosts.map((post) => (
+                                <Link key={post.id} to={`/posts/${post.id}`} className="feed-recent-item">
+                                    <span className="feed-recent-title">{post.title}</span>
+                                    <span className="feed-recent-meta">{post.episode_count ?? 0} episodes</span>
+                                </Link>
+                            )) : (
+                                <p className="feed-muted">No races yet.</p>
+                            )}
+                        </div>
+                    </div>
+                </aside>
+            </div>
         </Layout>
     );
 };

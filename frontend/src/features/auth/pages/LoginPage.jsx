@@ -4,30 +4,52 @@ import { ArrowRight } from 'lucide-react';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { login } from '../api/auth';
+import { useToast } from '../../../components/ui/ToastProvider';
 
 const LoginPage = () => {
     const navigate = useNavigate();
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
-    const [error, setError] = useState('');
+    const [errors, setErrors] = useState({});
+    const [formError, setFormError] = useState('');
     const [loading, setLoading] = useState(false);
+    const { notify } = useToast();
+
+    const validate = () => {
+        const nextErrors = {};
+        if (!email.trim()) {
+            nextErrors.email = 'Email is required';
+        } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            nextErrors.email = 'Enter a valid email';
+        }
+
+        if (!password) {
+            nextErrors.password = 'Password is required';
+        }
+
+        setErrors(nextErrors);
+        return Object.keys(nextErrors).length === 0;
+    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        setError('');
+        setFormError('');
+        if (!validate()) return;
         setLoading(true);
         try {
             const data = await login({ email, password });
             if (data.error) {
-                setError(data.error);
+                setFormError(data.error);
+                notify(data.error, { type: 'error' });
             } else {
                 localStorage.setItem('token', data.token);
                 localStorage.setItem('user', JSON.stringify(data.user));
-                console.log('Login successful:', data);
+                notify('Welcome back!', { type: 'success' });
                 navigate('/');
             }
         } catch (err) {
-            setError('Something went wrong. Please try again.');
+            setFormError('Something went wrong. Please try again.');
+            notify('Something went wrong. Please try again.', { type: 'error' });
         } finally {
             setLoading(false);
         }
@@ -42,11 +64,7 @@ const LoginPage = () => {
                 </div>
 
                 <form onSubmit={handleSubmit}>
-                    {error && (
-                        <div style={{ marginBottom: '1rem', color: '#ff4444', fontSize: '0.875rem', textAlign: 'center' }}>
-                            {error}
-                        </div>
-                    )}
+                    {formError && <div className="form-error">{formError}</div>}
                     <Input
                         label="Email address"
                         id="email"
@@ -54,6 +72,7 @@ const LoginPage = () => {
                         placeholder="name@example.com"
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
+                        error={errors.email}
                         required
                     />
 
@@ -64,14 +83,15 @@ const LoginPage = () => {
                                 Forgot password?
                             </Link>
                         </div>
-                        <input
+                        <Input
                             id="password"
                             type="password"
-                            className="input"
                             placeholder="••••••••"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
+                            error={errors.password}
                             required
+                            style={{ marginBottom: 0 }}
                         />
                     </div>
 

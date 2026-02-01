@@ -1,10 +1,19 @@
 import React from 'react';
 
-const Button = ({ children, className = '', type = 'button', ...props }) => {
+const Button = ({
+    children,
+    className = '',
+    type = 'button',
+    variant = 'primary',
+    size = 'md',
+    ...props
+}) => {
+    const classes = `btn btn--${variant} btn--${size} ${className}`.trim();
+
     return (
         <button
             type={type}
-            className={`btn ${className}`}
+            className={classes}
             {...props}
         >
             {children}

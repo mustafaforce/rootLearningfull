@@ -74,7 +74,14 @@ func main() {
 		{
 			userGroup.GET("", userHandler.GetMe)
 			userGroup.PATCH("", userHandler.UpdateMe)
+			userGroup.POST("/links", userHandler.CreateLink)
+			userGroup.DELETE("/links/:linkId", userHandler.DeleteLink)
 		}
+
+		// Public user profile (authenticated)
+		api.GET("/users/:id", middleware.AuthMiddleware(), userHandler.GetUserByID)
+		api.GET("/users/:id/followers", middleware.AuthMiddleware(), userHandler.ListFollowers)
+		api.GET("/users/:id/following", middleware.AuthMiddleware(), userHandler.ListFollowing)
 
 		// Posts routes
 		postsGroup := api.Group("/posts")
@@ -82,6 +89,8 @@ func main() {
 			postsGroup.GET("", postHandler.List)
 			postsGroup.GET("/:id", postHandler.GetByID)
 			postsGroup.POST("", middleware.AuthMiddleware(), postHandler.Create)
+			postsGroup.PUT("/:id", middleware.AuthMiddleware(), postHandler.Update)
+			postsGroup.POST("/:id/star", middleware.AuthMiddleware(), postHandler.ToggleStar)
 
 			// Episodes nested under posts
 			episodesGroup := postsGroup.Group("/:id/episodes")
@@ -108,6 +117,10 @@ func main() {
 		api.POST("/comments/:commentId/replies", middleware.AuthMiddleware(), commentHandler.CreateReply)
 		api.POST("/comments/:commentId/vote", middleware.AuthMiddleware(), commentHandler.Vote)
 		api.DELETE("/comments/:commentId", middleware.AuthMiddleware(), commentHandler.Delete)
+
+		// Follow routes
+		api.POST("/users/:id/follow", middleware.AuthMiddleware(), userHandler.FollowUser)
+		api.DELETE("/users/:id/follow", middleware.AuthMiddleware(), userHandler.UnfollowUser)
 	}
 
 	// Health check
