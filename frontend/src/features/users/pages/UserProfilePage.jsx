@@ -280,7 +280,7 @@ const UserProfilePage = () => {
                                             <p>{race.description}</p>
                                         </div>
                                         <div className="shared-race-meta">
-                                            <span>{race.episode_count} episodes</span>
+                                            <span>{race.episode_count ? `${race.episode_count} episodes` : 'Episode count optional'}</span>
                                             <span>{race.star_count || 0} stars</span>
                                         </div>
                                     </div>

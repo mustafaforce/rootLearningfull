@@ -134,6 +134,18 @@ const PostDetailPage = () => {
         return date.toLocaleDateString();
     };
 
+    const formatFileSize = (size) => {
+        if (!Number.isFinite(size) || size <= 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        let idx = 0;
+        let value = size;
+        while (value >= 1024 && idx < units.length - 1) {
+            value /= 1024;
+            idx += 1;
+        }
+        return `${value.toFixed(value >= 10 || idx === 0 ? 0 : 1)} ${units[idx]}`;
+    };
+
     const handleAddEpisode = async (e) => {
         e.preventDefault();
         try {
@@ -223,6 +235,10 @@ const PostDetailPage = () => {
 
     const starCount = post.star_count ?? post.stars ?? 0;
     const isStarred = Boolean(post.starred);
+    const assets = post.assets || [];
+    const episodeLabel = post.episode_count
+        ? `${post.episode_count} episodes`
+        : (episodes.length ? `${episodes.length} episodes` : 'Episode count optional');
 
     return (
         <Layout>
@@ -253,7 +269,7 @@ const PostDetailPage = () => {
                             <p className="post-detail-description">{post.description}</p>
 
                             <div className="post-detail-meta">
-                                <span className="post-chip">{post.episode_count ?? episodes.length} episodes</span>
+                                <span className="post-chip">{episodeLabel}</span>
                                 {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
                                 {post.source_url && (
                                     <a href={post.source_url} target="_blank" rel="noopener noreferrer" className="post-source-link">
@@ -294,6 +310,30 @@ const PostDetailPage = () => {
                                 )}
                             </div>
                         </div>
+                    </div>
+
+                    <div className="post-detail-section animate-fade-in">
+                        <div className="post-detail-section-header">
+                            <h2 className="post-detail-section-title">Resources</h2>
+                        </div>
+                        {assets.length ? (
+                            <div className="asset-grid">
+                                {assets.map((asset) => (
+                                    <a
+                                        key={asset.id || asset.file_url}
+                                        href={asset.file_url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="asset-card"
+                                    >
+                                        <span className="asset-name">{asset.file_name}</span>
+                                        <span className="asset-meta">{formatFileSize(asset.size_bytes)}</span>
+                                    </a>
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="feed-muted">No resources uploaded yet.</p>
+                        )}
                     </div>
 
                     <div className="post-detail-section animate-fade-in">

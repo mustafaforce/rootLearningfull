@@ -35,8 +35,8 @@ func (s *Service) CreatePost(ctx context.Context, ownerID int, req CreatePostReq
 	return post, err
 }
 
-func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
-	return s.repo.List(ctx, limit, offset, query, category, userID)
+func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, category string, ownerID, userID int) ([]Post, error) {
+	return s.repo.List(ctx, limit, offset, query, category, ownerID, userID)
 }
 
 func (s *Service) GetPostDetail(ctx context.Context, id int, userID int) (*Post, error) {
@@ -96,4 +96,40 @@ func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int
 	}
 
 	return !hasStar, starCount, nil
+}
+
+func (s *Service) AddAsset(ctx context.Context, userID, postID int, asset *PostAsset) (*PostAsset, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+
+	isOwner, err := s.repo.IsOwner(ctx, postID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !isOwner {
+		return nil, ErrUnauthorized
+	}
+
+	asset.PostID = postID
+	asset.OwnerUserID = userID
+	if err := s.repo.CreateAsset(ctx, asset); err != nil {
+		return nil, err
+	}
+	return asset, nil
+}
+
+func (s *Service) ListAssets(ctx context.Context, postID int) ([]PostAsset, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+	return s.repo.ListAssets(ctx, postID)
 }

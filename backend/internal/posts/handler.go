@@ -1,22 +1,25 @@
 package posts
 
 import (
+	"fmt"
 	"log"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"root-learning-backend/internal/middleware"
+	"root-learning-backend/internal/uploads"
 
 	"github.com/gin-gonic/gin"
 )
 
 type Handler struct {
-	service *Service
+	service       *Service
+	uploadService *uploads.Service
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+func NewHandler(service *Service, uploadService *uploads.Service) *Handler {
+	return &Handler{service: service, uploadService: uploadService}
 }
 
 func (h *Handler) Create(c *gin.Context) {
@@ -41,12 +44,13 @@ func (h *Handler) List(c *gin.Context) {
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 	query := strings.TrimSpace(c.Query("q"))
 	category := strings.TrimSpace(c.Query("category"))
+	ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
 	if strings.EqualFold(category, "all") {
 		category = ""
 	}
 
 	userID, _ := middleware.OptionalUserID(c)
-	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, userID)
+	posts, err := h.service.GetPosts(c.Request.Context(), limit, offset, query, category, ownerID, userID)
 	if err != nil {
 		log.Printf("posts list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch posts"})
@@ -69,6 +73,13 @@ func (h *Handler) GetByID(c *gin.Context) {
 		c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
 		return
 	}
+
+	assets, err := h.service.ListAssets(c.Request.Context(), id)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch assets"})
+		return
+	}
+	post.Assets = assets
 
 	c.JSON(http.StatusOK, post)
 }
@@ -123,4 +134,74 @@ func (h *Handler) ToggleStar(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"starred": starred, "star_count": starCount})
+}
+
+func (h *Handler) UploadAsset(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	fileHeader, err := c.FormFile("file")
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "File is required"})
+		return
+	}
+
+	subDir := fmt.Sprintf("posts/%d", postID)
+	saved, err := h.uploadService.Save(c.Request, fileHeader, subDir, uploads.AllowedImagesAndDocs())
+	if err != nil {
+		status := http.StatusInternalServerError
+		if err == uploads.ErrFileTooLarge {
+			status = http.StatusRequestEntityTooLarge
+		} else if err == uploads.ErrUnsupportedType || err == uploads.ErrEmptyFile {
+			status = http.StatusBadRequest
+		}
+		c.JSON(status, gin.H{"error": err.Error()})
+		return
+	}
+
+	asset := &PostAsset{
+		FileURL:   saved.URL,
+		FileName:  saved.FileName,
+		MimeType:  saved.MimeType,
+		SizeBytes: saved.SizeBytes,
+	}
+	created, err := h.service.AddAsset(c.Request.Context(), userID, postID, asset)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		if err == ErrUnauthorized {
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to upload to this post"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to upload asset"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, created)
+}
+
+func (h *Handler) ListAssets(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	assets, err := h.service.ListAssets(c.Request.Context(), postID)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch assets"})
+		return
+	}
+
+	c.JSON(http.StatusOK, assets)
 }

@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import Navbar from './Navbar';
 import AppSidebar from './AppSidebar';
 
-const Layout = ({ children, sidebar }) => {
+const Layout = ({ children, sidebar, contentClassName = '' }) => {
     useEffect(() => {
         const handleShortcut = (event) => {
             const key = event.key.toLowerCase();
@@ -36,7 +36,7 @@ const Layout = ({ children, sidebar }) => {
             </AppSidebar>
             <div className="app-shell-main">
                 <Navbar />
-                <main className="main-content">
+                <main className={`main-content ${contentClassName}`.trim()}>
                     {children}
                 </main>
             </div>

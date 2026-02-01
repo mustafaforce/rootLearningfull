@@ -77,7 +77,7 @@ func (r *Repository) Update(ctx context.Context, postID int, req *UpdatePostRequ
 	return err
 }
 
-func (r *Repository) List(ctx context.Context, limit, offset int, query, category string, userID int) ([]Post, error) {
+func (r *Repository) List(ctx context.Context, limit, offset int, query, category string, ownerID, userID int) ([]Post, error) {
 	baseQuery := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
 	                 lp.episode_count,
 	                 COALESCE(lp.category, '') AS category,
@@ -89,6 +89,10 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 
 	var conditions []string
 	args := []interface{}{userID}
+	if ownerID > 0 {
+		conditions = append(conditions, "lp.owner_user_id = ?")
+		args = append(args, ownerID)
+	}
 	if strings.TrimSpace(category) != "" {
 		conditions = append(conditions, "lp.category = ?")
 		args = append(args, category)
@@ -157,4 +161,41 @@ func (r *Repository) GetByID(ctx context.Context, id int, userID int) (*Post, er
 	p.SourceURL = sourceURL.String
 	p.CoverURL = coverURL.String
 	return &p, nil
+}
+
+func (r *Repository) CreateAsset(ctx context.Context, asset *PostAsset) error {
+	query := `INSERT INTO post_assets (post_id, owner_user_id, file_url, file_name, mime_type, size_bytes)
+			  VALUES (?, ?, ?, ?, ?, ?)`
+	result, err := r.db.ExecContext(ctx, query, asset.PostID, asset.OwnerUserID, asset.FileURL, asset.FileName, asset.MimeType, asset.SizeBytes)
+	if err != nil {
+		return err
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return err
+	}
+	asset.ID = int(id)
+	return nil
+}
+
+func (r *Repository) ListAssets(ctx context.Context, postID int) ([]PostAsset, error) {
+	query := `SELECT id, post_id, owner_user_id, file_url, file_name, mime_type, size_bytes, created_at
+			  FROM post_assets
+			  WHERE post_id = ?
+			  ORDER BY created_at DESC`
+	rows, err := r.db.QueryContext(ctx, query, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var assets []PostAsset
+	for rows.Next() {
+		var asset PostAsset
+		if err := rows.Scan(&asset.ID, &asset.PostID, &asset.OwnerUserID, &asset.FileURL, &asset.FileName, &asset.MimeType, &asset.SizeBytes, &asset.CreatedAt); err != nil {
+			return nil, err
+		}
+		assets = append(assets, asset)
+	}
+	return assets, nil
 }
