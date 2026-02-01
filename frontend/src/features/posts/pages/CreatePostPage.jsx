@@ -9,8 +9,11 @@ import { useToast } from '../../../components/ui/ToastProvider';
 const CreatePostPage = () => {
     const navigate = useNavigate();
     const [loading, setLoading] = useState(false);
+    const [uploadingCover, setUploadingCover] = useState(false);
+    const [uploadingAssets, setUploadingAssets] = useState(false);
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState('');
+    const [attachments, setAttachments] = useState([]);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -23,12 +26,12 @@ const CreatePostPage = () => {
     const { notify } = useToast();
     const totalChars = formData.description.length;
     const isValid = useMemo(() => {
-        const episodeCount = Number(formData.episode_count);
+        const episodeCount = formData.episode_count === '' ? null : Number(formData.episode_count);
+        const isEpisodeValid = formData.episode_count === '' || (Number.isFinite(episodeCount) && episodeCount > 0);
         return Boolean(
             formData.title.trim() &&
             formData.category.trim() &&
-            Number.isFinite(episodeCount) &&
-            episodeCount > 0 &&
+            isEpisodeValid &&
             formData.source_url.trim()
         );
     }, [formData]);
@@ -55,9 +58,11 @@ const CreatePostPage = () => {
         if (!formData.category.trim()) {
             nextErrors.category = 'Category is required';
         }
-        const episodeCount = Number(formData.episode_count);
-        if (!Number.isFinite(episodeCount) || episodeCount <= 0) {
-            nextErrors.episode_count = 'Episode count must be at least 1';
+        if (formData.episode_count !== '') {
+            const episodeCount = Number(formData.episode_count);
+            if (!Number.isFinite(episodeCount) || episodeCount <= 0) {
+                nextErrors.episode_count = 'Episode count must be at least 1';
+            }
         }
         if (!formData.source_url.trim()) {
             nextErrors.source_url = 'Source URL is required';
@@ -69,6 +74,39 @@ const CreatePostPage = () => {
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
+    };
+
+    const handleCoverUpload = async (file) => {
+        if (!file) return;
+        setUploadingCover(true);
+        try {
+            const token = localStorage.getItem('token');
+            const response = await api.upload('/uploads?kind=image', file, token);
+            setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
+            notify('Cover uploaded.', { type: 'success' });
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setUploadingCover(false);
+        }
+    };
+
+    const handleAttachmentsChange = (e) => {
+        const files = Array.from(e.target.files || []);
+        setAttachments(files);
+    };
+
+    const uploadAttachments = async (postId) => {
+        if (!attachments.length) return;
+        setUploadingAssets(true);
+        try {
+            const token = localStorage.getItem('token');
+            for (const file of attachments) {
+                await api.upload(`/posts/${postId}/assets`, file, token);
+            }
+        } finally {
+            setUploadingAssets(false);
+        }
     };
 
     const handleSubmit = async (e) => {
@@ -84,9 +122,20 @@ const CreatePostPage = () => {
             const token = localStorage.getItem('token');
             const response = await api.post('/posts', {
                 ...formData,
-                episode_count: Number(formData.episode_count)
+                episode_count: formData.episode_count === '' ? 0 : Number(formData.episode_count)
             }, token);
+            let attachmentError = null;
+            try {
+                await uploadAttachments(response.id);
+            } catch (err) {
+                attachmentError = err;
+            }
+            sessionStorage.removeItem('home_state_v1');
+            localStorage.removeItem('home_seen_posts_v1');
             notify('Race created!', { type: 'success' });
+            if (attachmentError) {
+                notify('Race created, but some files failed to upload.', { type: 'error' });
+            }
             navigate(`/posts/${response.id}`);
         } catch (err) {
             setFormError(err.message);
@@ -168,11 +217,10 @@ const CreatePostPage = () => {
                                             name="episode_count"
                                             type="number"
                                             min="1"
-                                            placeholder="e.g., 24"
+                                            placeholder="Optional (e.g., 24)"
                                             value={formData.episode_count}
                                             onChange={handleChange}
                                             error={errors.episode_count}
-                                            required
                                         />
                                     </div>
                                 </div>
@@ -226,13 +274,42 @@ const CreatePostPage = () => {
                                             onChange={handleChange}
                                             error={errors.cover_url}
                                         />
+                                        <input
+                                            type="file"
+                                            accept="image/*"
+                                            className="input-file"
+                                            onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+                                            disabled={uploadingCover}
+                                        />
+                                        <div className="input-hint">
+                                            {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="create-section">
+                                <div className="create-section-header">
+                                    <h2>Resources (Optional)</h2>
+                                    <p>Upload PDFs, slides, spreadsheets, or extra images.</p>
+                                </div>
+                                <div className="form-group">
+                                    <input
+                                        type="file"
+                                        multiple
+                                        accept="image/*,.pdf,.ppt,.pptx,.xls,.xlsx"
+                                        className="input-file"
+                                        onChange={handleAttachmentsChange}
+                                    />
+                                    <div className="input-hint">
+                                        {attachments.length ? `${attachments.length} file(s) ready to upload.` : 'No files selected.'}
                                     </div>
                                 </div>
                             </div>
 
                             <div className="create-actions">
-                                <Button type="submit" disabled={loading || !isValid}>
-                                    {loading ? 'Creating...' : 'Create Race'}
+                                <Button type="submit" disabled={loading || uploadingAssets || !isValid}>
+                                    {loading || uploadingAssets ? 'Creating...' : 'Create Race'}
                                 </Button>
                                 <Button
                                     type="button"
@@ -258,11 +335,11 @@ const CreatePostPage = () => {
                     </div>
                     <div className="create-panel">
                         <h3>Preview</h3>
-                        <div className="create-preview">
+                            <div className="create-preview">
                             <div className="create-preview-title">{formData.title || 'Race title'}</div>
                             <div className="create-preview-meta">
                                 <span>{formData.category || 'Category'}</span>
-                                <span>{formData.episode_count || 0} episodes</span>
+                                <span>{formData.episode_count ? `${formData.episode_count} episodes` : 'Episode count optional'}</span>
                             </div>
                             <p>{formData.description || 'Add a short description to help people understand the focus.'}</p>
                         </div>

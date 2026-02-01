@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 const PostCard = ({ post, onStarToggle }) => {
     const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
     const starCount = post.star_count ?? post.stars ?? 0;
+    const episodeLabel = post.episode_count ? `${post.episode_count} episodes` : 'Episode count optional';
     const [isStarred, setIsStarred] = useState(Boolean(post.starred));
     const [isStarring, setIsStarring] = useState(false);
     const [isCelebrating, setIsCelebrating] = useState(false);
@@ -91,7 +92,7 @@ const PostCard = ({ post, onStarToggle }) => {
                 <p className="post-description">{post.description}</p>
 
                 <div className="post-card-meta">
-                    <span className="post-chip">{post.episode_count ?? 0} episodes</span>
+                    <span className="post-chip">{episodeLabel}</span>
                     {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
                 </div>
 

@@ -12,6 +12,7 @@ import (
 	"root-learning-backend/internal/posts"
 	"root-learning-backend/internal/progress"
 	"root-learning-backend/internal/users"
+	"root-learning-backend/internal/uploads"
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
@@ -44,7 +45,12 @@ func main() {
 
 	postRepo := posts.NewRepository()
 	postService := posts.NewService(postRepo)
-	postHandler := posts.NewHandler(postService)
+	uploadService := uploads.NewService()
+	uploadHandler := uploads.NewHandler(uploadService)
+	postHandler := posts.NewHandler(postService, uploadService)
+	if uploadService.MaxBytes > 0 {
+		r.MaxMultipartMemory = uploadService.MaxBytes
+	}
 
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
@@ -57,6 +63,11 @@ func main() {
 	commentRepo := comments.NewRepository()
 	commentService := comments.NewService(commentRepo)
 	commentHandler := comments.NewHandler(commentService)
+
+	if err := os.MkdirAll(uploadService.BaseDir, 0o755); err != nil {
+		log.Fatalf("Failed to create upload directory: %v", err)
+	}
+	r.Static("/uploads", uploadService.BaseDir)
 
 	// Routes
 	api := r.Group("/api")
@@ -88,9 +99,11 @@ func main() {
 		{
 			postsGroup.GET("", postHandler.List)
 			postsGroup.GET("/:id", postHandler.GetByID)
+			postsGroup.GET("/:id/assets", postHandler.ListAssets)
 			postsGroup.POST("", middleware.AuthMiddleware(), postHandler.Create)
 			postsGroup.PUT("/:id", middleware.AuthMiddleware(), postHandler.Update)
 			postsGroup.POST("/:id/star", middleware.AuthMiddleware(), postHandler.ToggleStar)
+			postsGroup.POST("/:id/assets", middleware.AuthMiddleware(), postHandler.UploadAsset)
 
 			// Episodes nested under posts
 			episodesGroup := postsGroup.Group("/:id/episodes")
@@ -121,6 +134,9 @@ func main() {
 		// Follow routes
 		api.POST("/users/:id/follow", middleware.AuthMiddleware(), userHandler.FollowUser)
 		api.DELETE("/users/:id/follow", middleware.AuthMiddleware(), userHandler.UnfollowUser)
+
+		// Uploads
+		api.POST("/uploads", middleware.AuthMiddleware(), uploadHandler.Upload)
 	}
 
 	// Health check

@@ -9,6 +9,8 @@ import FollowListModal from '../components/FollowListModal';
 const ProfilePage = () => {
     const [profile, setProfile] = useState(null);
     const [loading, setLoading] = useState(true);
+    const [uploadingAvatar, setUploadingAvatar] = useState(false);
+    const [uploadingCover, setUploadingCover] = useState(false);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [errors, setErrors] = useState({});
@@ -166,6 +168,36 @@ const ProfilePage = () => {
         return Object.keys(nextErrors).length === 0;
     };
 
+    const handleAvatarUpload = async (file) => {
+        if (!file) return;
+        setUploadingAvatar(true);
+        try {
+            const token = localStorage.getItem('token');
+            const response = await api.upload('/uploads?kind=image', file, token);
+            setFormData((prev) => ({ ...prev, avatar_url: response.url || '' }));
+            notify('Avatar uploaded.', { type: 'success' });
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setUploadingAvatar(false);
+        }
+    };
+
+    const handleCoverUpload = async (file) => {
+        if (!file) return;
+        setUploadingCover(true);
+        try {
+            const token = localStorage.getItem('token');
+            const response = await api.upload('/uploads?kind=image', file, token);
+            setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
+            notify('Cover uploaded.', { type: 'success' });
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setUploadingCover(false);
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -309,7 +341,7 @@ const ProfilePage = () => {
                                             <p>{race.description}</p>
                                         </div>
                                         <div className="shared-race-meta">
-                                            <span>{race.episode_count} episodes</span>
+                                            <span>{race.episode_count ? `${race.episode_count} episodes` : 'Episode count optional'}</span>
                                             <span>{race.star_count || 0} stars</span>
                                         </div>
                                     </div>
@@ -357,6 +389,16 @@ const ProfilePage = () => {
                                 onChange={handleChange}
                                 error={errors.avatar_url}
                             />
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="input-file"
+                                onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
+                                disabled={uploadingAvatar}
+                            />
+                            <div className="input-hint">
+                                {uploadingAvatar ? 'Uploading avatar...' : 'Upload a profile photo (jpg, png, webp, gif).'}
+                            </div>
                         </div>
 
                         <div className="form-group">
@@ -368,6 +410,16 @@ const ProfilePage = () => {
                                 onChange={handleChange}
                                 error={errors.cover_url}
                             />
+                            <input
+                                type="file"
+                                accept="image/*"
+                                className="input-file"
+                                onChange={(e) => handleCoverUpload(e.target.files?.[0])}
+                                disabled={uploadingCover}
+                            />
+                            <div className="input-hint">
+                                {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                            </div>
                         </div>
 
                         <div style={{ marginTop: '2rem' }}>

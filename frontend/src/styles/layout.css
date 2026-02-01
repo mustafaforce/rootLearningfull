@@ -735,6 +735,28 @@
   margin-top: 0.5rem;
 }
 
+.input-file {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border);
+  background: var(--surface-muted);
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+
+.input-file:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.input-hint {
+  margin-top: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
 .create-counter {
   font-size: 0.75rem;
   color: var(--muted-foreground);

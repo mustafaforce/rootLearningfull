@@ -79,4 +79,19 @@ export const api = {
         });
         return handleResponse(response);
     },
+    upload: async (endpoint, file, token, extraFields = {}) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        Object.entries(extraFields).forEach(([key, value]) => {
+            formData.append(key, value);
+        });
+        const response = await fetch(`${API_URL}${endpoint}`, {
+            method: 'POST',
+            headers: {
+                'Authorization': token ? `Bearer ${token}` : '',
+            },
+            body: formData,
+        });
+        return handleResponse(response);
+    },
 };

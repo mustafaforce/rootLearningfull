@@ -97,3 +97,39 @@ func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int
 
 	return !hasStar, starCount, nil
 }
+
+func (s *Service) AddAsset(ctx context.Context, userID, postID int, asset *PostAsset) (*PostAsset, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+
+	isOwner, err := s.repo.IsOwner(ctx, postID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !isOwner {
+		return nil, ErrUnauthorized
+	}
+
+	asset.PostID = postID
+	asset.OwnerUserID = userID
+	if err := s.repo.CreateAsset(ctx, asset); err != nil {
+		return nil, err
+	}
+	return asset, nil
+}
+
+func (s *Service) ListAssets(ctx context.Context, postID int) ([]PostAsset, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return nil, err
+	}
+	if !exists {
+		return nil, ErrPostNotFound
+	}
+	return s.repo.ListAssets(ctx, postID)
+}

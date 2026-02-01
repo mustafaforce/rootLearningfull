@@ -413,7 +413,7 @@ const HomePage = () => {
                             {stats.recentPosts.length ? stats.recentPosts.map((post) => (
                                 <Link key={post.id} to={`/posts/${post.id}`} className="feed-recent-item">
                                     <span className="feed-recent-title">{post.title}</span>
-                                    <span className="feed-recent-meta">{post.episode_count ?? 0} episodes</span>
+                                    <span className="feed-recent-meta">{post.episode_count ? `${post.episode_count} episodes` : 'Episode count optional'}</span>
                                 </Link>
                             )) : (
                                 <p className="feed-muted">No races yet.</p>
