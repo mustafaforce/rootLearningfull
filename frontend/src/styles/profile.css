@@ -555,9 +555,13 @@
 }
 
 .profile-page .profile-bio,
-.profile-page .profile-links,
-.profile-page .profile-shared {
+.profile-page .profile-links {
   padding: 0;
+  border-top: none;
+}
+
+.profile-page .profile-shared {
+  padding: var(--card-padding);
   border-top: none;
 }
 
@@ -650,6 +654,62 @@
   margin-top: 0.5rem;
 }
 
+.profile-link-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.profile-link-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.profile-link-row .btn {
+  width: auto;
+}
+
+.profile-link-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.profile-link-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.profile-link-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.profile-link-url {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.profile-link-remove {
+  border: none;
+  background: transparent;
+  color: var(--danger-500);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profile-link-remove:hover {
+  color: var(--danger-600);
+}
+
 @media (max-width: 900px) {
   .profile-content-grid {
     grid-template-columns: 1fr;
@@ -679,6 +739,10 @@
   }
 
   .profile-races-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-link-row {
     grid-template-columns: 1fr;
   }
 

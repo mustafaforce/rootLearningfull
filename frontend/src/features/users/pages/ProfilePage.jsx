@@ -16,6 +16,9 @@ const ProfilePage = () => {
     const [success, setSuccess] = useState('');
     const [errors, setErrors] = useState({});
     const [editOpen, setEditOpen] = useState(false);
+    const [linkForm, setLinkForm] = useState({ label: '', url: '' });
+    const [linkError, setLinkError] = useState('');
+    const [linkSaving, setLinkSaving] = useState(false);
     const [formData, setFormData] = useState({
         name: '',
         bio: '',
@@ -232,6 +235,59 @@ const ProfilePage = () => {
             notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
+        }
+    };
+
+    const handleLinkChange = (e) => {
+        setLinkForm({ ...linkForm, [e.target.name]: e.target.value });
+    };
+
+    const handleAddLink = async () => {
+        setLinkError('');
+        const label = linkForm.label.trim();
+        const url = linkForm.url.trim();
+        if (!label) {
+            setLinkError('Label is required');
+            return;
+        }
+        if (!url) {
+            setLinkError('URL is required');
+            return;
+        }
+        if (!isValidUrl(url)) {
+            setLinkError('Enter a valid URL');
+            return;
+        }
+        try {
+            setLinkSaving(true);
+            const token = localStorage.getItem('token');
+            const result = await api.post('/me/links', { label, url }, token);
+            setProfile((prev) => (
+                prev
+                    ? { ...prev, links: [{ id: result.id, label, url }, ...(prev.links || [])] }
+                    : prev
+            ));
+            setLinkForm({ label: '', url: '' });
+            notify('Link added.', { type: 'success' });
+        } catch (err) {
+            setLinkError(err.message);
+        } finally {
+            setLinkSaving(false);
+        }
+    };
+
+    const handleDeleteLink = async (linkId) => {
+        try {
+            const token = localStorage.getItem('token');
+            await api.delete(`/me/links/${linkId}`, token);
+            setProfile((prev) => (
+                prev
+                    ? { ...prev, links: (prev.links || []).filter((link) => link.id !== linkId) }
+                    : prev
+            ));
+            notify('Link removed.', { type: 'success' });
+        } catch (err) {
+            notify(err.message, { type: 'error' });
         }
     };
 
@@ -531,6 +587,47 @@ const ProfilePage = () => {
                                 />
                                 <div className="input-hint">
                                     {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                                </div>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="label">Links</label>
+                                <div className="profile-link-editor">
+                                    <div className="profile-link-row">
+                                        <Input
+                                            name="label"
+                                            placeholder="Label (e.g., Portfolio)"
+                                            value={linkForm.label}
+                                            onChange={handleLinkChange}
+                                        />
+                                        <Input
+                                            name="url"
+                                            placeholder="https://example.com"
+                                            value={linkForm.url}
+                                            onChange={handleLinkChange}
+                                        />
+                                        <Button type="button" variant="secondary" onClick={handleAddLink} disabled={linkSaving}>
+                                            {linkSaving ? 'Adding...' : 'Add'}
+                                        </Button>
+                                    </div>
+                                    {linkError && <div className="error-text">{linkError}</div>}
+                                    {(profile?.links || []).length ? (
+                                        <div className="profile-link-list">
+                                            {(profile.links || []).map((link) => (
+                                                <div key={link.id} className="profile-link-item">
+                                                    <div>
+                                                        <div className="profile-link-label">{link.label}</div>
+                                                        <div className="profile-link-url">{link.url}</div>
+                                                    </div>
+                                                    <button type="button" className="profile-link-remove" onClick={() => handleDeleteLink(link.id)}>
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="input-hint">No links added yet.</div>
+                                    )}
                                 </div>
                             </div>
 
