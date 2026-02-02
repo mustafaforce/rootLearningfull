@@ -51,8 +51,8 @@
 }
 
 .sidebar-link.active {
-  background: var(--brand-600);
-  color: #ffffff;
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
 }
 
 .sidebar-sections {
@@ -100,8 +100,8 @@
 }
 
 .sidebar-chip.active {
-  background: var(--brand-600);
-  color: #ffffff;
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
 }
 
 /* Top bar */
@@ -254,8 +254,8 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--brand-600);
-  color: white;
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -345,7 +345,7 @@
   padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(77, 107, 255, 0.12), transparent 45%), var(--surface-elevated);
+  background: linear-gradient(135deg, var(--accent-glow-soft), transparent 45%), var(--surface-elevated);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -534,8 +534,8 @@
 
 .filter-chip.active {
   border-color: transparent;
-  color: #ffffff;
-  background: var(--brand-600);
+  color: var(--brand-contrast);
+  background: var(--brand-solid);
 }
 
 .feed-empty-actions {
@@ -667,7 +667,7 @@
   padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: linear-gradient(135deg, rgba(77, 107, 255, 0.12), transparent 45%), var(--surface-elevated);
+  background: linear-gradient(135deg, var(--accent-glow-soft), transparent 45%), var(--surface-elevated);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -830,7 +830,7 @@
 }
 
 .create-panel li.done::before {
-  background: var(--brand-600);
+  background: var(--brand-solid);
 }
 
 .create-preview {
