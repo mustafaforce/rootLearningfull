@@ -530,6 +530,25 @@
   }
 }
 
+/* Edit Post */
+.edit-post-card {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+}
+
+.edit-post-actions {
+  margin-top: 2rem;
+  display: flex;
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .edit-post-actions {
+    flex-direction: column;
+  }
+}
+
 /* Episodes List Styles */
 .episodes-list {
   display: flex;
