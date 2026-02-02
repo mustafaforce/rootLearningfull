@@ -520,13 +520,64 @@
 }
 
 @media (max-width: 768px) {
+  .post-detail-hero {
+    padding: var(--card-padding-sm);
+  }
+
+  .post-detail-title {
+    font-size: 1.4rem;
+  }
+
+  .post-detail-description {
+    font-size: 0.95rem;
+  }
+
+  .post-detail-author {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
   .post-detail-actions {
     flex-direction: column;
     align-items: flex-start;
   }
 
+  .post-detail-actions .btn,
+  .post-detail-actions .post-stars {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .post-detail-cover-card {
+    aspect-ratio: 16 / 9;
+  }
+
   .post-episode-form {
     grid-template-columns: 1fr;
+  }
+
+  .episode-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: var(--card-padding-sm);
+  }
+
+  .episode-idx {
+    margin-right: 0;
+  }
+
+  .episode-status-toggle {
+    width: 100%;
+  }
+
+  .status-buttons {
+    width: 100%;
+  }
+
+  .status-btn {
+    flex: 1;
+    text-align: center;
   }
 }
 
@@ -546,6 +597,16 @@
 @media (max-width: 720px) {
   .edit-post-actions {
     flex-direction: column;
+  }
+
+  .edit-post-actions .btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .edit-post-card {
+    padding: var(--card-padding-sm);
   }
 }
 

@@ -1,9 +1,9 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
 
-const AppSidebar = ({ children }) => {
+const AppSidebar = ({ children, className = '' }) => {
     return (
-        <aside className="app-sidebar">
+        <aside className={`app-sidebar ${className}`.trim()}>
             <NavLink to="/" className="sidebar-brand">
                 Freemind
             </NavLink>

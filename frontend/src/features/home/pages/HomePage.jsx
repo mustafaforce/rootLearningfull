@@ -353,6 +353,26 @@ const HomePage = () => {
                                 </div>
                             </div>
 
+                    <div className="feed-category-bar" aria-label="Browse categories">
+                        <button
+                            type="button"
+                            className={`filter-chip feed-category-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                            onClick={() => setSelectedCategory('All')}
+                        >
+                            All ({posts.length})
+                        </button>
+                        {categories.map(({ category, count }) => (
+                            <button
+                                key={category}
+                                type="button"
+                                className={`filter-chip feed-category-chip ${selectedCategory === category ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory(category)}
+                            >
+                                {category} ({count})
+                            </button>
+                        ))}
+                    </div>
+
                     {showOnboarding && (
                         <div className="onboarding-card animate-fade-in">
                             <div className="onboarding-header">
