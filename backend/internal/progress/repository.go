@@ -19,6 +19,8 @@ type Repository interface {
 	GetParticipantsProgress(postID int) ([]Participant, error)
 	GetMyProgress(postID, userID int) (MyProgress, error)
 	GetEpisodeStatuses(postID, userID int) (map[int]ProgressStatus, error)
+	GetResumePost(userID int) (ResumePost, time.Time, bool, error)
+	GetResumeEpisode(postID, userID int) (ResumeEpisode, bool, error)
 }
 
 type mysqlRepository struct {
@@ -187,4 +189,107 @@ func (r *mysqlRepository) GetEpisodeStatuses(postID, userID int) (map[int]Progre
 		statuses[epID] = status
 	}
 	return statuses, nil
+}
+
+func (r *mysqlRepository) GetResumePost(userID int) (ResumePost, time.Time, bool, error) {
+	var post ResumePost
+	var lastUpdated time.Time
+	var coverURL sql.NullString
+	var avatarURL sql.NullString
+
+	query := `
+		SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.cover_url,
+			COALESCE(lp.category, '') AS category, ep.updated_at
+		FROM episode_progress ep
+		JOIN learning_posts lp ON lp.id = ep.post_id
+		JOIN users u ON u.id = lp.owner_user_id
+		WHERE ep.user_id = ?
+		ORDER BY ep.updated_at DESC
+		LIMIT 1
+	`
+
+	err := r.db.QueryRow(query, userID).Scan(&post.ID, &post.OwnerUserID, &post.OwnerName, &avatarURL, &post.Title, &coverURL, &post.Category, &lastUpdated)
+	if err == nil {
+		if avatarURL.Valid {
+			post.OwnerAvatarURL = &avatarURL.String
+		}
+		if coverURL.Valid {
+			post.CoverURL = &coverURL.String
+		}
+		return post, lastUpdated, true, nil
+	}
+	if err != sql.ErrNoRows {
+		return ResumePost{}, time.Time{}, false, err
+	}
+
+	query = `
+		SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.cover_url,
+			COALESCE(lp.category, '') AS category, pp.joined_at
+		FROM post_participants pp
+		JOIN learning_posts lp ON lp.id = pp.post_id
+		JOIN users u ON u.id = lp.owner_user_id
+		WHERE pp.user_id = ?
+		ORDER BY pp.joined_at DESC
+		LIMIT 1
+	`
+
+	err = r.db.QueryRow(query, userID).Scan(&post.ID, &post.OwnerUserID, &post.OwnerName, &avatarURL, &post.Title, &coverURL, &post.Category, &lastUpdated)
+	if err == sql.ErrNoRows {
+		return ResumePost{}, time.Time{}, false, nil
+	}
+	if err != nil {
+		return ResumePost{}, time.Time{}, false, err
+	}
+	if avatarURL.Valid {
+		post.OwnerAvatarURL = &avatarURL.String
+	}
+	if coverURL.Valid {
+		post.CoverURL = &coverURL.String
+	}
+	return post, lastUpdated, true, nil
+}
+
+func (r *mysqlRepository) GetResumeEpisode(postID, userID int) (ResumeEpisode, bool, error) {
+	var episode ResumeEpisode
+	var episodeURL sql.NullString
+	var status ProgressStatus
+
+	query := `
+		SELECT e.id, e.idx, e.title, e.episode_url, COALESCE(ep.status, 'not_started') AS status
+		FROM episodes e
+		LEFT JOIN episode_progress ep
+			ON ep.episode_id = e.id AND ep.user_id = ?
+		WHERE e.post_id = ? AND COALESCE(ep.status, 'not_started') != 'done'
+		ORDER BY e.idx ASC
+		LIMIT 1
+	`
+
+	err := r.db.QueryRow(query, userID, postID).Scan(&episode.ID, &episode.Idx, &episode.Title, &episodeURL, &status)
+	if err != nil && err != sql.ErrNoRows {
+		return ResumeEpisode{}, false, err
+	}
+	if err == sql.ErrNoRows {
+		query = `
+			SELECT e.id, e.idx, e.title, e.episode_url, COALESCE(ep.status, 'done') AS status
+			FROM episodes e
+			LEFT JOIN episode_progress ep
+				ON ep.episode_id = e.id AND ep.user_id = ?
+			WHERE e.post_id = ?
+			ORDER BY e.idx DESC
+			LIMIT 1
+		`
+		err = r.db.QueryRow(query, userID, postID).Scan(&episode.ID, &episode.Idx, &episode.Title, &episodeURL, &status)
+		if err == sql.ErrNoRows {
+			return ResumeEpisode{}, false, nil
+		}
+		if err != nil {
+			return ResumeEpisode{}, false, err
+		}
+	}
+
+	episode.Status = status
+	if episodeURL.Valid {
+		episode.EpisodeURL = &episodeURL.String
+	}
+	return episode, true, nil
 }

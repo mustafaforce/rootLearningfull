@@ -156,6 +156,13 @@
   gap: 1rem;
 }
 
+.post-card-primary-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
 .post-stars {
   position: relative;
   background: var(--surface-muted);
@@ -252,6 +259,36 @@
 .post-stars.is-celebrating .confetti-burst::before,
 .post-stars.is-celebrating .confetti-burst::after {
   animation: confetti-pop 700ms ease-out;
+}
+
+.post-save {
+  background: var(--surface-muted);
+  border: 1px solid transparent;
+  padding: 0.4rem 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  border-radius: 999px;
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
+}
+
+.post-save.is-saved {
+  color: var(--brand-600);
+  background: var(--accent-glow);
+}
+
+.post-save:hover {
+  border-color: var(--border);
+  background: var(--surface-elevated);
+  color: var(--foreground);
+}
+
+.post-save:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 
 .post-source-link {

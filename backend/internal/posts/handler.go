@@ -136,6 +136,41 @@ func (h *Handler) ToggleStar(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"starred": starred, "star_count": starCount})
 }
 
+func (h *Handler) ToggleSave(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	saved, err := h.service.ToggleSave(c.Request.Context(), postID, userID)
+	if err != nil {
+		if err == ErrPostNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Post not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update save"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"saved": saved})
+}
+
+func (h *Handler) ListSaved(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+
+	userID := c.MustGet("user_id").(int)
+	posts, err := h.service.GetSavedPosts(c.Request.Context(), userID, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch saved posts"})
+		return
+	}
+
+	c.JSON(http.StatusOK, posts)
+}
+
 func (h *Handler) UploadAsset(c *gin.Context) {
 	postID, err := strconv.Atoi(c.Param("id"))
 	if err != nil {

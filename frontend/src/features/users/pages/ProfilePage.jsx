@@ -34,6 +34,13 @@ const ProfilePage = () => {
     const [racesHasMore, setRacesHasMore] = useState(false);
     const [racesLoadingMore, setRacesLoadingMore] = useState(false);
     const racesLoadRef = useRef(null);
+    const [savedPosts, setSavedPosts] = useState([]);
+    const [savedLoading, setSavedLoading] = useState(true);
+    const [savedError, setSavedError] = useState('');
+    const [savedOffset, setSavedOffset] = useState(0);
+    const [savedHasMore, setSavedHasMore] = useState(false);
+    const [savedLoadingMore, setSavedLoadingMore] = useState(false);
+    const savedLoadRef = useRef(null);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const { user: currentUser, setUser, token } = useUser();
@@ -329,10 +336,45 @@ const ProfilePage = () => {
         }
     }, [currentUser?.id, mergeUnique, pageSize, profile?.id, token]);
 
+    const fetchSaved = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (!token) return;
+
+        if (append) {
+            setSavedLoadingMore(true);
+        } else {
+            setSavedLoading(true);
+        }
+        setSavedError('');
+
+        try {
+            const data = await api.get(`/posts/saved?limit=${pageSize}&offset=${offsetValue}`, token);
+            const nextPosts = data || [];
+            if (append) {
+                setSavedPosts((prev) => mergeUnique(prev, nextPosts));
+            } else {
+                setSavedPosts(nextPosts);
+            }
+            setSavedOffset(offsetValue + nextPosts.length);
+            setSavedHasMore(nextPosts.length === pageSize);
+        } catch (err) {
+            setSavedError(err.message);
+        } finally {
+            if (append) {
+                setSavedLoadingMore(false);
+            } else {
+                setSavedLoading(false);
+            }
+        }
+    }, [mergeUnique, pageSize, token]);
+
     useEffect(() => {
         if (!profile) return;
         fetchRaces({ append: false, offsetValue: 0 });
     }, [fetchRaces, profile]);
+
+    useEffect(() => {
+        fetchSaved({ append: false, offsetValue: 0 });
+    }, [fetchSaved]);
 
     useEffect(() => {
         const node = racesLoadRef.current;
@@ -349,6 +391,21 @@ const ProfilePage = () => {
         return () => observer.disconnect();
     }, [fetchRaces, racesError, racesHasMore, racesLoading, racesLoadingMore, racesOffset]);
 
+    useEffect(() => {
+        const node = savedLoadRef.current;
+        const canLoadMore = savedHasMore && !savedLoading && !savedLoadingMore && !savedError;
+        if (!node || !canLoadMore) return;
+
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0]?.isIntersecting && savedHasMore && !savedLoading && !savedLoadingMore && !savedError) {
+                fetchSaved({ append: true, offsetValue: savedOffset });
+            }
+        }, { rootMargin: '200px' });
+
+        observer.observe(node);
+        return () => observer.disconnect();
+    }, [fetchSaved, savedError, savedHasMore, savedLoading, savedLoadingMore, savedOffset]);
+
     const handleToggleStar = async (postId) => {
         if (!token) {
             throw new Error('Please log in to star posts');
@@ -359,6 +416,40 @@ const ProfilePage = () => {
                 ? { ...post, star_count: result.star_count, starred: result.starred }
                 : post
         )));
+        setSavedPosts((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, star_count: result.star_count, starred: result.starred }
+                : post
+        )));
+        return result;
+    };
+
+    const handleToggleSave = async (postId) => {
+        if (!token) {
+            throw new Error('Please log in to save posts');
+        }
+        const result = await api.post(`/posts/${postId}/save`, {}, token);
+        setRaces((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, saved: result.saved }
+                : post
+        )));
+        setSavedPosts((prev) => {
+            if (result.saved) {
+                const existing = prev.find((post) => post.id === postId);
+                if (existing) {
+                    return prev.map((post) => (
+                        post.id === postId ? { ...post, saved: true } : post
+                    ));
+                }
+                const race = races.find((post) => post.id === postId);
+                if (race) {
+                    return [{ ...race, saved: true }, ...prev];
+                }
+                return prev;
+            }
+            return prev.filter((post) => post.id !== postId);
+        });
         return result;
     };
 
@@ -484,7 +575,7 @@ const ProfilePage = () => {
                                 ) : (
                                     <div className="profile-races-grid">
                                         {races.map((race) => (
-                                            <PostCard key={race.id} post={race} onStarToggle={handleToggleStar} />
+                                            <PostCard key={race.id} post={race} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
                                         ))}
                                     </div>
                                 )}
@@ -494,6 +585,35 @@ const ProfilePage = () => {
                                     </div>
                                 )}
                                 <div ref={racesLoadRef} className="feed-load-sentinel" aria-hidden="true"></div>
+                            </div>
+                        </div>
+
+                        <div className="card card--wide profile-section-card">
+                            <div className="profile-shared">
+                                <div className="profile-links-header">
+                                    <h4>Saved Races</h4>
+                                </div>
+                                {savedLoading ? (
+                                    <p className="feed-muted">Loading saved races...</p>
+                                ) : savedError ? (
+                                    <p className="feed-muted">{savedError}</p>
+                                ) : savedPosts.length === 0 ? (
+                                    <div className="empty-state">
+                                        <p className="empty-state-text">No saved races yet.</p>
+                                    </div>
+                                ) : (
+                                    <div className="profile-races-grid">
+                                        {savedPosts.map((race) => (
+                                            <PostCard key={race.id} post={race} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
+                                        ))}
+                                    </div>
+                                )}
+                                {(savedLoadingMore || savedHasMore) && (
+                                    <div className="feed-load-more">
+                                        {savedLoadingMore ? 'Loading more saved races...' : 'Scroll for more'}
+                                    </div>
+                                )}
+                                <div ref={savedLoadRef} className="feed-load-sentinel" aria-hidden="true"></div>
                             </div>
                         </div>
                     </div>

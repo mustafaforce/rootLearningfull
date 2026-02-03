@@ -89,6 +89,7 @@ func main() {
 		userGroup.Use(middleware.AuthMiddleware())
 		{
 			userGroup.GET("", userHandler.GetMe)
+			userGroup.GET("/resume", progressHandler.GetResume)
 			userGroup.PATCH("", userHandler.UpdateMe)
 			userGroup.POST("/links", userHandler.CreateLink)
 			userGroup.DELETE("/links/:linkId", userHandler.DeleteLink)
@@ -103,11 +104,13 @@ func main() {
 		postsGroup := api.Group("/posts")
 		{
 			postsGroup.GET("", postHandler.List)
+			postsGroup.GET("/saved", middleware.AuthMiddleware(), postHandler.ListSaved)
 			postsGroup.GET("/:id", postHandler.GetByID)
 			postsGroup.GET("/:id/assets", postHandler.ListAssets)
 			postsGroup.POST("", middleware.AuthMiddleware(), postHandler.Create)
 			postsGroup.PUT("/:id", middleware.AuthMiddleware(), postHandler.Update)
 			postsGroup.POST("/:id/star", middleware.AuthMiddleware(), postHandler.ToggleStar)
+			postsGroup.POST("/:id/save", middleware.AuthMiddleware(), postHandler.ToggleSave)
 			postsGroup.POST("/:id/assets", middleware.AuthMiddleware(), postHandler.UploadAsset)
 
 			// Episodes nested under posts

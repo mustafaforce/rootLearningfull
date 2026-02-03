@@ -24,6 +24,7 @@ const PostDetailPage = () => {
     const [statusByEpisode, setStatusByEpisode] = useState({});
     const [isStarring, setIsStarring] = useState(false);
     const [isCelebrating, setIsCelebrating] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const celebrationTimer = useRef(null);
     const { notify } = useToast();
 
@@ -186,6 +187,27 @@ const PostDetailPage = () => {
         }
     };
 
+    const handleToggleSave = async () => {
+        try {
+            if (!token) {
+                notify('Please log in to save races', { type: 'error' });
+                return;
+            }
+            if (isSaving) return;
+            setIsSaving(true);
+            const result = await api.post(`/posts/${id}/save`, {}, token);
+            setPost((prev) => ({
+                ...prev,
+                saved: result.saved
+            }));
+            notify(result.saved ? 'Saved for later.' : 'Removed from saved.', { type: 'success' });
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
     if (loading) {
         return (
             <Layout>
@@ -231,6 +253,7 @@ const PostDetailPage = () => {
 
     const starCount = post.star_count ?? post.stars ?? 0;
     const isStarred = Boolean(post.starred);
+    const isSaved = Boolean(post.saved);
     const assets = post.assets || [];
     const episodeLabel = post.episode_count
         ? `${post.episode_count} episodes`
@@ -293,6 +316,15 @@ const PostDetailPage = () => {
                                     <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
                                     <span className="star-count">{starCount}</span>
                                     <span className="confetti-burst" aria-hidden="true"></span>
+                                </button>
+                                <button
+                                    type="button"
+                                    className={`post-save ${isSaved ? 'is-saved' : ''}`}
+                                    onClick={handleToggleSave}
+                                    disabled={isSaving}
+                                    aria-label={isSaved ? 'Saved' : 'Save for later'}
+                                >
+                                    {isSaved ? 'Saved' : 'Save'}
                                 </button>
                                 {isOwner && (
                                     <Button variant="secondary" onClick={() => navigate(`/posts/${id}/edit`)}>

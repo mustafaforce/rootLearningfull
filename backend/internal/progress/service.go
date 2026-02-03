@@ -14,6 +14,7 @@ type Service interface {
 	LeavePost(postID, userID int) error
 	GetPostProgress(postID, userID int) (ProgressResponse, error)
 	UpdateEpisodeProgress(postID, episodeID, userID int, status ProgressStatus) error
+	GetResume(userID int) (*ResumeResponse, error)
 }
 
 type progressService struct {
@@ -141,6 +142,46 @@ func (s *progressService) UpdateEpisodeProgress(postID, episodeID, userID int, s
 		return ErrNotParticipant
 	}
 	return s.repo.UpsertProgress(postID, episodeID, userID, status)
+}
+
+func (s *progressService) GetResume(userID int) (*ResumeResponse, error) {
+	post, lastUpdated, ok, err := s.repo.GetResumePost(userID)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, nil
+	}
+
+	episode, ok, err := s.repo.GetResumeEpisode(post.ID, userID)
+	if err != nil {
+		return nil, err
+	}
+	if !ok {
+		return nil, nil
+	}
+
+	totalEpisodes, err := s.repo.GetTotalEpisodes(post.ID)
+	if err != nil {
+		return nil, err
+	}
+	myProgress, err := s.repo.GetMyProgress(post.ID, userID)
+	if err != nil {
+		return nil, err
+	}
+
+	progress := ResumeProgress{
+		Completed:     myProgress.Completed,
+		TotalEpisodes: totalEpisodes,
+		Percent:       percent(myProgress.Completed, totalEpisodes),
+	}
+
+	return &ResumeResponse{
+		Post:        post,
+		Episode:     episode,
+		Progress:    progress,
+		LastUpdated: lastUpdated,
+	}, nil
 }
 
 func isValidStatus(status ProgressStatus) bool {
