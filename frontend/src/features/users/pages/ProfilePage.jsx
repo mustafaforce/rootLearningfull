@@ -230,6 +230,7 @@ const ProfilePage = () => {
             // Update local storage user info
             const user = JSON.parse(localStorage.getItem('user'));
             localStorage.setItem('user', JSON.stringify({ ...user, ...formData }));
+            window.dispatchEvent(new Event('user-updated'));
         } catch (err) {
             setError(err.message);
             notify(err.message, { type: 'error' });
