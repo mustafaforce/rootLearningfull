@@ -265,6 +265,19 @@ const SearchPage = () => {
         return result;
     };
 
+    const handleToggleSave = async (postId) => {
+        if (!token) {
+            throw new Error('Please log in to save posts');
+        }
+        const result = await api.post(`/posts/${postId}/save`, {}, token);
+        setPosts((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, saved: result.saved }
+                : post
+        )));
+        return result;
+    };
+
     const orderedPosts = useMemo(() => {
         return [...posts].sort((a, b) => {
             const aTime = new Date(a.created_at || 0).getTime();
@@ -377,7 +390,7 @@ const SearchPage = () => {
                         <>
                             <div className="feed-list">
                                 {orderedPosts.map((post) => (
-                                    <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                    <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
                                 ))}
                             </div>
                             {(loadingMore || hasMore) && (

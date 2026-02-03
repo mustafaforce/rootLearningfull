@@ -53,3 +53,34 @@ type ProgressResponse struct {
 type UpdateProgressRequest struct {
 	Status ProgressStatus `json:"status" binding:"required"`
 }
+
+type ResumePost struct {
+	ID              int     `json:"id"`
+	OwnerUserID     int     `json:"owner_user_id"`
+	OwnerName       string  `json:"owner_name"`
+	OwnerAvatarURL  *string `json:"owner_avatar_url"`
+	Title           string  `json:"title"`
+	CoverURL        *string `json:"cover_url"`
+	Category        string  `json:"category"`
+}
+
+type ResumeEpisode struct {
+	ID         int            `json:"id"`
+	Idx        int            `json:"idx"`
+	Title      string         `json:"title"`
+	EpisodeURL *string        `json:"episode_url"`
+	Status     ProgressStatus `json:"status"`
+}
+
+type ResumeProgress struct {
+	Completed     int     `json:"completed"`
+	TotalEpisodes int     `json:"total_episodes"`
+	Percent       float64 `json:"percent"`
+}
+
+type ResumeResponse struct {
+	Post        ResumePost     `json:"post"`
+	Episode     ResumeEpisode  `json:"episode"`
+	Progress    ResumeProgress `json:"progress"`
+	LastUpdated time.Time      `json:"last_updated"`
+}

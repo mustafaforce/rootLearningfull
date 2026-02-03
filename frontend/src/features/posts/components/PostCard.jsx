@@ -2,13 +2,14 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../../../lib/UserContext';
 
-const PostCard = ({ post, onStarToggle }) => {
+const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
     const { user: currentUser } = useUser();
     const starCount = post.star_count ?? post.stars ?? 0;
     const episodeLabel = post.episode_count ? `${post.episode_count} episodes` : 'Episode count optional';
     const [isStarred, setIsStarred] = useState(Boolean(post.starred));
     const [isStarring, setIsStarring] = useState(false);
     const [isCelebrating, setIsCelebrating] = useState(false);
+    const [isSaving, setIsSaving] = useState(false);
     const celebrationTimer = useRef(null);
 
     useEffect(() => {
@@ -51,6 +52,21 @@ const PostCard = ({ post, onStarToggle }) => {
             // Keep the UI stable if the request fails.
         } finally {
             setIsStarring(false);
+        }
+    };
+
+    const handleSaveClick = async (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!onSaveToggle || isSaving) return;
+
+        try {
+            setIsSaving(true);
+            await onSaveToggle(post.id);
+        } catch (err) {
+            // Keep the UI stable if the request fails.
+        } finally {
+            setIsSaving(false);
         }
     };
 
@@ -98,22 +114,33 @@ const PostCard = ({ post, onStarToggle }) => {
                 </div>
 
                 <div className="post-card-actions">
-                    <button
-                        type="button"
-                        className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
-                        onClick={handleStarClick}
-                        disabled={isStarring || !onStarToggle}
-                        aria-label={`${starCount} stars`}
-                    >
-                        <span className="star-icon" aria-hidden="true">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-                                <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
-                            </svg>
-                        </span>
-                        <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
-                        <span className="star-count">{starCount}</span>
-                        <span className="confetti-burst" aria-hidden="true"></span>
-                    </button>
+                    <div className="post-card-primary-actions">
+                        <button
+                            type="button"
+                            className={`post-stars ${isStarred ? 'is-starred' : ''} ${isCelebrating ? 'is-celebrating' : ''}`}
+                            onClick={handleStarClick}
+                            disabled={isStarring || !onStarToggle}
+                            aria-label={`${starCount} stars`}
+                        >
+                            <span className="star-icon" aria-hidden="true">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M12 2l2.83 6.63 7.17.62-5.45 4.72 1.63 7.03L12 17.77 5.82 21l1.63-7.03L2 9.25l7.17-.62L12 2z" />
+                                </svg>
+                            </span>
+                            <span className="star-label">{isStarred ? 'Starred' : 'Star it'}</span>
+                            <span className="star-count">{starCount}</span>
+                            <span className="confetti-burst" aria-hidden="true"></span>
+                        </button>
+                        <button
+                            type="button"
+                            className={`post-save ${post.saved ? 'is-saved' : ''}`}
+                            onClick={handleSaveClick}
+                            disabled={isSaving || !onSaveToggle}
+                            aria-label={post.saved ? 'Saved' : 'Save for later'}
+                        >
+                            {post.saved ? 'Saved' : 'Save'}
+                        </button>
+                    </div>
                     <div className="post-card-links">
                         {post.source_url && (
                             <a

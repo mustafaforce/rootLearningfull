@@ -83,6 +83,20 @@ func (h *Handler) UpdateEpisodeProgress(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+func (h *Handler) GetResume(c *gin.Context) {
+	userID := c.GetInt("user_id")
+	res, err := h.service.GetResume(userID)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch resume"})
+		return
+	}
+	if res == nil {
+		c.Status(http.StatusNoContent)
+		return
+	}
+	c.JSON(http.StatusOK, res)
+}
+
 func parseID(c *gin.Context, param string) (int, bool) {
 	raw := c.Param(param)
 	id, err := strconv.Atoi(raw)

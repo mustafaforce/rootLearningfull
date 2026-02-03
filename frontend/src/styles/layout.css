@@ -427,6 +427,103 @@
   box-shadow: var(--shadow-sm);
 }
 
+.resume-card {
+  padding: var(--card-padding);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  box-shadow: var(--shadow-sm);
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: 1.5rem;
+  align-items: center;
+}
+
+.resume-media {
+  width: 140px;
+  height: 96px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.resume-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.resume-media-placeholder {
+  font-weight: 700;
+  font-size: 1.25rem;
+  color: var(--muted-foreground);
+}
+
+.resume-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.resume-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+}
+
+.resume-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.resume-episode {
+  color: var(--muted-foreground);
+  font-size: 0.9rem;
+}
+
+.resume-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.25rem;
+}
+
+.resume-percent {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
+.resume-progress-meta {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.resume-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  align-items: flex-start;
+}
+
+.resume-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--brand-600);
+}
+
+.resume-link:hover {
+  color: var(--brand-500);
+}
+
 .onboarding-card {
   padding: var(--card-padding);
   border: 1px solid var(--border);
@@ -749,6 +846,20 @@
 
   .feed-actions .btn {
     width: 100%;
+  }
+
+  .resume-card {
+    grid-template-columns: 1fr;
+  }
+
+  .resume-media {
+    width: 100%;
+    height: 160px;
+  }
+
+  .resume-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
   }
 }
 

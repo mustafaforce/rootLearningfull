@@ -20,6 +20,9 @@ const HomePage = () => {
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
     const { user: currentUser, token } = useUser();
+    const [resume, setResume] = useState(null);
+    const [resumeLoading, setResumeLoading] = useState(false);
+    const [resumeError, setResumeError] = useState('');
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -83,6 +86,28 @@ const HomePage = () => {
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
+
+    useEffect(() => {
+        if (!token) {
+            setResume(null);
+            setResumeLoading(false);
+            setResumeError('');
+            return;
+        }
+        setResumeLoading(true);
+        setResumeError('');
+        api.get('/me/resume', token)
+            .then((data) => {
+                setResume(data || null);
+            })
+            .catch((err) => {
+                setResumeError(err.message);
+                setResume(null);
+            })
+            .finally(() => {
+                setResumeLoading(false);
+            });
+    }, [token]);
 
     const mergeUnique = useCallback((current, next) => {
         const seen = new Set(current.map((post) => post.id));
@@ -194,6 +219,19 @@ const HomePage = () => {
         return result;
     };
 
+    const handleToggleSave = async (postId) => {
+        if (!token) {
+            throw new Error('Please log in to save posts');
+        }
+        const result = await api.post(`/posts/${postId}/save`, {}, token);
+        setPosts((prev) => prev.map((post) => (
+            post.id === postId
+                ? { ...post, saved: result.saved }
+                : post
+        )));
+        return result;
+    };
+
     const orderedPosts = useMemo(() => {
         return [...posts].sort((a, b) => {
             const aTime = new Date(a.created_at || 0).getTime();
@@ -294,6 +332,11 @@ const HomePage = () => {
         };
     }, [categories, orderedPosts, posts]);
 
+    const resumePercent = resume ? Math.round(resume.progress?.percent || 0) : 0;
+    const resumeEpisodeLabel = resume?.episode
+        ? `Episode ${resume.episode.idx}: ${resume.episode.title}`
+        : '';
+
     useEffect(() => {
         if (!visiblePosts.length) return;
         const nextSeen = new Set(seenIdsRef.current);
@@ -351,6 +394,51 @@ const HomePage = () => {
                                     </Link>
                                 </div>
                             </div>
+
+                    {resumeLoading ? (
+                        <div className="resume-card">
+                            <p className="feed-muted">Loading your next step...</p>
+                        </div>
+                    ) : resume ? (
+                        <div className="resume-card animate-fade-in">
+                            <div className="resume-media">
+                                {resume.post.cover_url ? (
+                                    <img src={resume.post.cover_url} alt={resume.post.title} />
+                                ) : (
+                                    <div className="resume-media-placeholder">
+                                        {resume.post.title?.charAt(0)?.toUpperCase() || 'R'}
+                                    </div>
+                                )}
+                            </div>
+                            <div className="resume-content">
+                                <p className="resume-kicker">Continue learning</p>
+                                <h2 className="resume-title">{resume.post.title}</h2>
+                                <p className="resume-episode">{resumeEpisodeLabel}</p>
+                                <div className="resume-meta">
+                                    {resume.post.category && <span className="post-chip">{resume.post.category}</span>}
+                                    <span className="resume-percent">{resumePercent}% complete</span>
+                                </div>
+                                <div className="progress-bar">
+                                    <span className="progress-bar-fill" style={{ width: `${resumePercent}%` }}></span>
+                                </div>
+                                <div className="resume-progress-meta">
+                                    {resume.progress?.completed ?? 0} of {resume.progress?.total_episodes ?? 0} episodes finished
+                                </div>
+                            </div>
+                            <div className="resume-actions">
+                                <Link to={`/posts/${resume.post.id}/episodes/${resume.episode.id}`}>
+                                    <Button>Continue</Button>
+                                </Link>
+                                <Link to={`/posts/${resume.post.id}`} className="resume-link">
+                                    View race
+                                </Link>
+                            </div>
+                        </div>
+                    ) : resumeError ? (
+                        <div className="resume-card">
+                            <p className="feed-muted">{resumeError}</p>
+                        </div>
+                    ) : null}
 
                     <div className="feed-category-bar" aria-label="Browse categories">
                         <button
@@ -466,7 +554,7 @@ const HomePage = () => {
                                 <>
                                     <div className="feed-list">
                                         {visiblePosts.map(post => (
-                                            <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} />
+                                            <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
                                         ))}
                                     </div>
                                     {(loadingMore || hasMore) && (

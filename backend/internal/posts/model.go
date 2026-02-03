@@ -16,6 +16,7 @@ type Post struct {
 	Category     string    `json:"category"`
 	StarCount    int       `json:"star_count"`
 	Starred      bool      `json:"starred"`
+	Saved        bool      `json:"saved"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	Assets       []PostAsset `json:"assets,omitempty"`

@@ -98,6 +98,37 @@ func (s *Service) ToggleStar(ctx context.Context, postID, userID int) (bool, int
 	return !hasStar, starCount, nil
 }
 
+func (s *Service) ToggleSave(ctx context.Context, postID, userID int) (bool, error) {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return false, err
+	}
+	if !exists {
+		return false, ErrPostNotFound
+	}
+
+	hasSave, err := s.repo.HasSave(ctx, postID, userID)
+	if err != nil {
+		return false, err
+	}
+
+	if hasSave {
+		if err := s.repo.RemoveSave(ctx, postID, userID); err != nil {
+			return false, err
+		}
+		return false, nil
+	}
+
+	if err := s.repo.AddSave(ctx, postID, userID); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (s *Service) GetSavedPosts(ctx context.Context, userID, limit, offset int) ([]Post, error) {
+	return s.repo.ListSaved(ctx, userID, limit, offset)
+}
+
 func (s *Service) AddAsset(ctx context.Context, userID, postID int, asset *PostAsset) (*PostAsset, error) {
 	exists, err := s.repo.PostExists(ctx, postID)
 	if err != nil {
