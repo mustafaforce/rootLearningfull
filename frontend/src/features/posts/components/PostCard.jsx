@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useUser } from '../../../lib/UserContext';
 
 const PostCard = ({ post, onStarToggle }) => {
-    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const { user: currentUser } = useUser();
     const starCount = post.star_count ?? post.stars ?? 0;
     const episodeLabel = post.episode_count ? `${post.episode_count} episodes` : 'Episode count optional';
     const [isStarred, setIsStarred] = useState(Boolean(post.starred));

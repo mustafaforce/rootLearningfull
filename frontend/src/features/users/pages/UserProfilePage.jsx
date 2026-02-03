@@ -7,6 +7,7 @@ import { useToast } from '../../../components/ui/ToastProvider';
 import StatusCard from '../../../components/ui/StatusCard';
 import { AlertTriangle } from 'lucide-react';
 import FollowListModal from '../components/FollowListModal';
+import { useUser } from '../../../lib/UserContext';
 
 const UserProfilePage = () => {
     const { id } = useParams();
@@ -17,7 +18,7 @@ const UserProfilePage = () => {
     const { notify } = useToast();
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
-    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const { user: currentUser, token } = useUser();
     const cacheKey = useMemo(() => `user_profile_state_v1_${id}`, [id]);
     const cacheTtlMs = 60 * 1000;
     const [followModalOpen, setFollowModalOpen] = useState(false);
@@ -69,7 +70,6 @@ const UserProfilePage = () => {
 
     const fetchProfile = useCallback(async () => {
         try {
-            const token = localStorage.getItem('token');
             const data = await api.get(`/users/${id}`, token);
             setProfile(data);
         } catch (err) {
@@ -77,7 +77,7 @@ const UserProfilePage = () => {
         } finally {
             setLoading(false);
         }
-    }, [id]);
+    }, [id, token]);
 
     useEffect(() => {
         const cached = readCache();
@@ -123,7 +123,6 @@ const UserProfilePage = () => {
         if (!profile || followLoading) return;
         try {
             setFollowLoading(true);
-            const token = localStorage.getItem('token');
             if (profile.is_following) {
                 await api.delete(`/users/${id}/follow`, token);
                 setProfile((prev) => ({

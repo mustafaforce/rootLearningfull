@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
+import { useUser } from '../../../lib/UserContext';
 
 const CreatePostPage = () => {
     const navigate = useNavigate();
@@ -24,6 +25,7 @@ const CreatePostPage = () => {
         category: ''
     });
     const { notify } = useToast();
+    const { token } = useUser();
     const totalChars = formData.description.length;
     const isValid = useMemo(() => {
         const episodeCount = formData.episode_count === '' ? null : Number(formData.episode_count);
@@ -80,7 +82,6 @@ const CreatePostPage = () => {
         if (!file) return;
         setUploadingCover(true);
         try {
-            const token = localStorage.getItem('token');
             const response = await api.upload('/uploads?kind=image', file, token);
             setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
             notify('Cover uploaded.', { type: 'success' });
@@ -100,7 +101,6 @@ const CreatePostPage = () => {
         if (!attachments.length) return;
         setUploadingAssets(true);
         try {
-            const token = localStorage.getItem('token');
             for (const file of attachments) {
                 await api.upload(`/posts/${postId}/assets`, file, token);
             }
@@ -119,7 +119,6 @@ const CreatePostPage = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
             const response = await api.post('/posts', {
                 ...formData,
                 episode_count: formData.episode_count === '' ? 0 : Number(formData.episode_count)

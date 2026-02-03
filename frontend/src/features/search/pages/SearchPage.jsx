@@ -6,6 +6,7 @@ import Button from '../../../components/ui/Button';
 import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
 import { api } from '../../../lib/api';
+import { useUser } from '../../../lib/UserContext';
 
 const SearchPage = () => {
     const [posts, setPosts] = useState([]);
@@ -26,7 +27,7 @@ const SearchPage = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const queryFromUrl = searchParams.get('q') || '';
-    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const { user: currentUser, token } = useUser();
     const cacheKey = 'search_state_v1';
     const cacheTtlMs = 60 * 1000;
     const pageSize = 12;
@@ -143,7 +144,6 @@ const SearchPage = () => {
         setError('');
 
         try {
-            const token = localStorage.getItem('token');
             const params = new URLSearchParams();
             if (queryValue) params.set('q', queryValue);
             if (categoryValue !== 'All') params.set('category', categoryValue);
@@ -181,7 +181,7 @@ const SearchPage = () => {
                 setLoading(false);
             }
         }
-    }, [debouncedQuery, pageSize, selectedCategory]);
+    }, [debouncedQuery, pageSize, selectedCategory, token]);
 
     useEffect(() => {
         if (skipFetchRef.current) {
@@ -253,7 +253,6 @@ const SearchPage = () => {
     }, [debouncedQuery, error, fetchPosts, hasMore, loading, loadingMore, offset, selectedCategory]);
 
     const handleToggleStar = async (postId) => {
-        const token = localStorage.getItem('token');
         if (!token) {
             throw new Error('Please log in to star posts');
         }

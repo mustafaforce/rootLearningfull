@@ -7,6 +7,7 @@ import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
 import StatusCard from '../../../components/ui/StatusCard';
+import { useUser } from '../../../lib/UserContext';
 
 const PostDetailPage = () => {
     const { id } = useParams();
@@ -33,19 +34,19 @@ const PostDetailPage = () => {
         duration_seconds: 0
     });
 
-    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const { user: currentUser, token } = useUser();
+    const currentUserId = currentUser?.id;
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const token = localStorage.getItem('token');
                 const postData = await api.get(`/posts/${id}`, token);
                 const episodesData = await api.get(`/posts/${id}/episodes`, token);
                 const progressData = await api.get(`/posts/${id}/progress`, token);
 
                 setPost(postData);
                 setEpisodes(episodesData || []);
-                setIsOwner(postData.owner_user_id === currentUser.id);
+                setIsOwner(Boolean(currentUserId && postData.owner_user_id === currentUserId));
                 setProgress(progressData);
                 if (progressData?.me?.episode_statuses) {
                     setStatusByEpisode(progressData.me.episode_statuses);
@@ -59,7 +60,7 @@ const PostDetailPage = () => {
         };
 
         fetchData();
-    }, [id, currentUser.id]);
+    }, [id, currentUserId, token]);
 
     useEffect(() => {
         return () => {
@@ -83,7 +84,6 @@ const PostDetailPage = () => {
         try {
             setProgressError('');
             setProgressLoading(true);
-            const token = localStorage.getItem('token');
             const progressData = await api.get(`/posts/${id}/progress`, token);
             setProgress(progressData);
         } catch (err) {
@@ -95,7 +95,6 @@ const PostDetailPage = () => {
 
     const handleJoinToggle = async () => {
         try {
-            const token = localStorage.getItem('token');
             if (progress?.me?.joined) {
                 await api.post(`/posts/${id}/leave`, {}, token);
                 setStatusByEpisode({});
@@ -112,7 +111,6 @@ const PostDetailPage = () => {
 
     const handleUpdateStatus = async (episodeId, status) => {
         try {
-            const token = localStorage.getItem('token');
             await api.put(`/posts/${id}/episodes/${episodeId}/progress`, { status }, token);
             setStatusByEpisode((prev) => ({ ...prev, [episodeId]: status }));
             await refreshProgress();
@@ -149,7 +147,6 @@ const PostDetailPage = () => {
     const handleAddEpisode = async (e) => {
         e.preventDefault();
         try {
-            const token = localStorage.getItem('token');
             // For bulk create on backend, we send an array of episodes
             // In a real app, we might add one at a time or edit the whole list
             const updatedEpisodes = [...episodes, { ...newEpisode, idx: episodes.length + 1 }];
@@ -166,7 +163,6 @@ const PostDetailPage = () => {
 
     const handleToggleStar = async () => {
         try {
-            const token = localStorage.getItem('token');
             if (!token) {
                 notify('Please log in to star posts', { type: 'error' });
                 return;

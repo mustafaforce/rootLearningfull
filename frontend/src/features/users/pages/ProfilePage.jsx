@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
@@ -6,6 +6,7 @@ import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
 import FollowListModal from '../components/FollowListModal';
 import PostCard from '../../posts/components/PostCard';
+import { useUser } from '../../../lib/UserContext';
 
 const ProfilePage = () => {
     const [profile, setProfile] = useState(null);
@@ -35,7 +36,7 @@ const ProfilePage = () => {
     const racesLoadRef = useRef(null);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
-    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const { user: currentUser, setUser, token } = useUser();
     const cacheKey = 'profile_state_v1';
     const cacheTtlMs = 60 * 1000;
     const [followModalOpen, setFollowModalOpen] = useState(false);
@@ -89,7 +90,6 @@ const ProfilePage = () => {
 
     const fetchProfile = useCallback(async () => {
         try {
-            const token = localStorage.getItem('token');
             const data = await api.get('/me', token);
             setProfile(data);
             setFormData({
@@ -103,7 +103,7 @@ const ProfilePage = () => {
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [token]);
 
     useEffect(() => {
         const cached = readCache();
@@ -184,7 +184,6 @@ const ProfilePage = () => {
         if (!file) return;
         setUploadingAvatar(true);
         try {
-            const token = localStorage.getItem('token');
             const response = await api.upload('/uploads?kind=image', file, token);
             setFormData((prev) => ({ ...prev, avatar_url: response.url || '' }));
             notify('Avatar uploaded.', { type: 'success' });
@@ -199,7 +198,6 @@ const ProfilePage = () => {
         if (!file) return;
         setUploadingCover(true);
         try {
-            const token = localStorage.getItem('token');
             const response = await api.upload('/uploads?kind=image', file, token);
             setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
             notify('Cover uploaded.', { type: 'success' });
@@ -221,16 +219,13 @@ const ProfilePage = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
             await api.patch('/me', formData, token);
             setSuccess('Profile updated successfully!');
             notify('Profile updated.', { type: 'success' });
             setEditOpen(false);
 
-            // Update local storage user info
-            const user = JSON.parse(localStorage.getItem('user'));
-            localStorage.setItem('user', JSON.stringify({ ...user, ...formData }));
-            window.dispatchEvent(new Event('user-updated'));
+            const mergedUser = { ...(currentUser || {}), ...formData };
+            setUser(mergedUser);
         } catch (err) {
             setError(err.message);
             notify(err.message, { type: 'error' });
@@ -261,7 +256,6 @@ const ProfilePage = () => {
         }
         try {
             setLinkSaving(true);
-            const token = localStorage.getItem('token');
             const result = await api.post('/me/links', { label, url }, token);
             setProfile((prev) => (
                 prev
@@ -279,7 +273,6 @@ const ProfilePage = () => {
 
     const handleDeleteLink = async (linkId) => {
         try {
-            const token = localStorage.getItem('token');
             await api.delete(`/me/links/${linkId}`, token);
             setProfile((prev) => (
                 prev
@@ -316,7 +309,6 @@ const ProfilePage = () => {
         setRacesError('');
 
         try {
-            const token = localStorage.getItem('token');
             const data = await api.get(`/posts?owner_id=${ownerId}&limit=${pageSize}&offset=${offsetValue}`, token);
             const nextPosts = data || [];
             if (append) {
@@ -335,7 +327,7 @@ const ProfilePage = () => {
                 setRacesLoading(false);
             }
         }
-    }, [currentUser?.id, mergeUnique, pageSize, profile?.id]);
+    }, [currentUser?.id, mergeUnique, pageSize, profile?.id, token]);
 
     useEffect(() => {
         if (!profile) return;
@@ -358,7 +350,6 @@ const ProfilePage = () => {
     }, [fetchRaces, racesError, racesHasMore, racesLoading, racesLoadingMore, racesOffset]);
 
     const handleToggleStar = async (postId) => {
-        const token = localStorage.getItem('token');
         if (!token) {
             throw new Error('Please log in to star posts');
         }

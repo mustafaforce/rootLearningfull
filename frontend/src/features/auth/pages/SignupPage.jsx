@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { signup } from '../api/auth';
 import { useToast } from '../../../components/ui/ToastProvider';
+import { useUser } from '../../../lib/UserContext';
 
 const SignupPage = () => {
     const navigate = useNavigate();
@@ -18,6 +19,7 @@ const SignupPage = () => {
     const [formError, setFormError] = useState('');
     const [loading, setLoading] = useState(false);
     const { notify } = useToast();
+    const { setUser, setToken } = useUser();
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.id]: e.target.value });
@@ -64,8 +66,8 @@ const SignupPage = () => {
                 setFormError(data.error);
                 notify(data.error, { type: 'error' });
             } else {
-                localStorage.setItem('token', data.token);
-                localStorage.setItem('user', JSON.stringify(data.user));
+                setToken(data.token);
+                setUser(data.user);
                 notify('Account created!', { type: 'success' });
                 navigate('/');
             }
