@@ -19,6 +19,8 @@ const UserProfilePage = () => {
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const { user: currentUser, token } = useUser();
+    const [avatarError, setAvatarError] = useState(false);
+    const [coverError, setCoverError] = useState(false);
     const cacheKey = useMemo(() => `user_profile_state_v1_${id}`, [id]);
     const cacheTtlMs = 60 * 1000;
     const [followModalOpen, setFollowModalOpen] = useState(false);
@@ -67,6 +69,11 @@ const UserProfilePage = () => {
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
+
+    useEffect(() => {
+        setAvatarError(false);
+        setCoverError(false);
+    }, [profile?.avatar_url, profile?.cover_url]);
 
     const fetchProfile = useCallback(async () => {
         try {
@@ -197,8 +204,12 @@ const UserProfilePage = () => {
             <div className="profile-grid">
                 <div className="card card--wide animate-fade-in profile-overview">
                     <div className="profile-cover">
-                        {profile.cover_url ? (
-                            <img src={profile.cover_url} alt="Cover" />
+                        {profile.cover_url && !coverError ? (
+                            <img
+                                src={profile.cover_url}
+                                alt="Cover"
+                                onError={() => setCoverError(true)}
+                            />
                         ) : (
                             <div className="profile-cover-overlay">
                                 <span>Cover image</span>
@@ -207,8 +218,12 @@ const UserProfilePage = () => {
                     </div>
                     <div className="profile-main">
                         <div className="profile-avatar">
-                            {profile.avatar_url ? (
-                                <img src={profile.avatar_url} alt={profile.name} />
+                            {profile.avatar_url && !avatarError ? (
+                                <img
+                                    src={profile.avatar_url}
+                                    alt={profile.name}
+                                    onError={() => setAvatarError(true)}
+                                />
                             ) : (
                                 <div className="profile-avatar-placeholder">
                                     {profile.name?.charAt(0).toUpperCase()}

@@ -26,6 +26,8 @@ const ProfilePage = () => {
         avatar_url: '',
         cover_url: ''
     });
+    const [avatarError, setAvatarError] = useState(false);
+    const [coverError, setCoverError] = useState(false);
     const { notify } = useToast();
     const [races, setRaces] = useState([]);
     const [racesLoading, setRacesLoading] = useState(true);
@@ -94,6 +96,14 @@ const ProfilePage = () => {
         window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
+
+    useEffect(() => {
+        setAvatarError(false);
+    }, [formData.avatar_url]);
+
+    useEffect(() => {
+        setCoverError(false);
+    }, [formData.cover_url]);
 
     const fetchProfile = useCallback(async () => {
         try {
@@ -480,8 +490,12 @@ const ProfilePage = () => {
             <div className="profile-page">
                 <section className="profile-hero">
                     <div className="profile-hero-cover">
-                        {formData.cover_url ? (
-                            <img src={formData.cover_url} alt="Cover" />
+                        {formData.cover_url && !coverError ? (
+                            <img
+                                src={formData.cover_url}
+                                alt="Cover"
+                                onError={() => setCoverError(true)}
+                            />
                         ) : (
                             <div className="profile-hero-cover-placeholder">
                                 <span>Cover image</span>
@@ -492,8 +506,12 @@ const ProfilePage = () => {
                     </div>
                     <div className="profile-hero-body">
                         <div className="profile-hero-avatar">
-                            {formData.avatar_url ? (
-                                <img src={formData.avatar_url} alt="Avatar" />
+                            {formData.avatar_url && !avatarError ? (
+                                <img
+                                    src={formData.avatar_url}
+                                    alt="Avatar"
+                                    onError={() => setAvatarError(true)}
+                                />
                             ) : (
                                 <div className="profile-hero-avatar-placeholder">
                                     {formData.name?.charAt(0).toUpperCase()}
