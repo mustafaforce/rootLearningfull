@@ -10,11 +10,16 @@ const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
     const [isStarring, setIsStarring] = useState(false);
     const [isCelebrating, setIsCelebrating] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [coverError, setCoverError] = useState(false);
     const celebrationTimer = useRef(null);
 
     useEffect(() => {
         setIsStarred(Boolean(post.starred));
     }, [post.starred]);
+
+    useEffect(() => {
+        setCoverError(false);
+    }, [post.cover_url]);
 
     useEffect(() => {
         return () => {
@@ -80,8 +85,13 @@ const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
     return (
         <article className="post-card animate-fade-in">
             <Link to={`/posts/${post.id}`} className="post-card-media">
-                {post.cover_url ? (
-                    <img src={post.cover_url} alt={post.title} className="post-card-cover" />
+                {post.cover_url && !coverError ? (
+                    <img
+                        src={post.cover_url}
+                        alt={post.title}
+                        className="post-card-cover"
+                        onError={() => setCoverError(true)}
+                    />
                 ) : (
                     <div className="post-card-cover-placeholder">
                         {post.title?.charAt(0)?.toUpperCase() || 'F'}

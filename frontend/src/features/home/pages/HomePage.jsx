@@ -23,6 +23,7 @@ const HomePage = () => {
     const [resume, setResume] = useState(null);
     const [resumeLoading, setResumeLoading] = useState(false);
     const [resumeError, setResumeError] = useState('');
+    const [resumeCoverError, setResumeCoverError] = useState(false);
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -92,6 +93,7 @@ const HomePage = () => {
             setResume(null);
             setResumeLoading(false);
             setResumeError('');
+            setResumeCoverError(false);
             return;
         }
         setResumeLoading(true);
@@ -108,6 +110,10 @@ const HomePage = () => {
                 setResumeLoading(false);
             });
     }, [token]);
+
+    useEffect(() => {
+        setResumeCoverError(false);
+    }, [resume?.post?.cover_url]);
 
     const mergeUnique = useCallback((current, next) => {
         const seen = new Set(current.map((post) => post.id));
@@ -402,8 +408,12 @@ const HomePage = () => {
                     ) : resume ? (
                         <div className="resume-card animate-fade-in">
                             <div className="resume-media">
-                                {resume.post.cover_url ? (
-                                    <img src={resume.post.cover_url} alt={resume.post.title} />
+                                {resume.post.cover_url && !resumeCoverError ? (
+                                    <img
+                                        src={resume.post.cover_url}
+                                        alt={resume.post.title}
+                                        onError={() => setResumeCoverError(true)}
+                                    />
                                 ) : (
                                     <div className="resume-media-placeholder">
                                         {resume.post.title?.charAt(0)?.toUpperCase() || 'R'}
