@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Moon, Search, Sun } from 'lucide-react';
+import { Menu, Moon, Search, Sun } from 'lucide-react';
 import Button from '../ui/Button';
 import { api } from '../../lib/api';
 
-const Navbar = () => {
+const Navbar = ({ onMenuClick }) => {
     const navigate = useNavigate();
     const location = useLocation();
     const storedUser = localStorage.getItem('user');
@@ -132,6 +132,14 @@ const Navbar = () => {
 
     return (
         <nav className="topbar">
+            <button
+                type="button"
+                className="mobile-nav-toggle"
+                onClick={onMenuClick}
+                aria-label="Open navigation menu"
+            >
+                <Menu size={18} />
+            </button>
             <form className="topbar-search" onSubmit={handleSearchSubmit} ref={searchRef}>
                 <Search size={18} className="topbar-search-icon" />
                 <input

@@ -167,8 +167,8 @@ const EditPostPage = () => {
 
     if (pageLoading) {
         return (
-            <Layout>
-                <div className="card card--wide skeleton-card" style={{ maxWidth: '600px' }}>
+            <Layout contentClassName="main-content--full">
+                <div className="card card--wide skeleton-card">
                     <div className="skeleton skeleton-line skeleton-line--lg"></div>
                     <div className="skeleton skeleton-line"></div>
                     <div className="skeleton skeleton-line skeleton-line--sm"></div>
@@ -178,7 +178,7 @@ const EditPostPage = () => {
     }
 
     return (
-        <Layout>
+        <Layout contentClassName="main-content--full">
             <div className="page-header">
                 <div>
                     <h1 className="page-title">Edit Race</h1>
@@ -186,7 +186,7 @@ const EditPostPage = () => {
                 </div>
             </div>
 
-            <div className="card animate-fade-in" style={{ maxWidth: '600px', margin: '0' }}>
+            <div className="card card--wide edit-post-card animate-fade-in">
                 <form onSubmit={handleSubmit}>
                     {formError && <div className="form-error">{formError}</div>}
 
@@ -317,7 +317,7 @@ const EditPostPage = () => {
                         )}
                     </div>
 
-                    <div style={{ marginTop: '2rem', display: 'flex', gap: '1rem' }}>
+                    <div className="edit-post-actions">
                         <Button type="submit" disabled={loading || uploadingAssets} style={{ flex: 1 }}>
                             {loading || uploadingAssets ? 'Saving...' : 'Save Changes'}
                         </Button>

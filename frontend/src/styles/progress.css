@@ -54,6 +54,16 @@
   color: var(--danger-500);
 }
 
+[data-theme="dark"] .progress-pill.joined {
+  background: #ffffff;
+  color: #000000;
+}
+
+[data-theme="dark"] .progress-pill.not-joined {
+  background: #2a2a2a;
+  color: #b3b3b3;
+}
+
 .progress-total {
   font-size: 0.75rem;
   font-weight: 600;

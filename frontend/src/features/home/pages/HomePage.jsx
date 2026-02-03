@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, CircleDashed, Sparkles } from 'lucide-react';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import StatusCard from '../../../components/ui/StatusCard';
@@ -19,6 +19,7 @@ const HomePage = () => {
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
     const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
     const cacheTtlMs = 60 * 1000;
@@ -214,6 +215,55 @@ const HomePage = () => {
             .map(([category, count]) => ({ category, count }));
     }, [posts]);
 
+    const profileComplete = Boolean(currentUser?.avatar_url || currentUser?.bio || currentUser?.cover_url);
+    const userHasCreatedRace = Boolean(currentUser?.id) && posts.some((post) => post.owner_user_id === currentUser.id);
+    const hasStarred = posts.some((post) => Boolean(post.starred));
+
+    const onboardingSteps = useMemo(() => ([
+        {
+            key: 'profile',
+            title: 'Complete your profile',
+            description: 'Add a photo or short bio so people recognize you.',
+            done: profileComplete,
+            action: (
+                <Link to="/profile">
+                    <Button variant="secondary" size="sm">Update profile</Button>
+                </Link>
+            ),
+        },
+        {
+            key: 'race',
+            title: 'Start your first race',
+            description: 'Create a race with a title, source, and cover.',
+            done: userHasCreatedRace,
+            action: (
+                <Link to="/posts/new">
+                    <Button size="sm">Create race</Button>
+                </Link>
+            )
+        },
+        {
+            key: 'star',
+            title: 'Star a race you like',
+            description: 'Star races to keep track of what inspires you.',
+            done: hasStarred,
+            action: (
+                <Button variant="ghost" size="sm" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+                    Browse feed
+                </Button>
+            )
+        }
+    ]), [hasStarred, profileComplete, userHasCreatedRace]);
+
+    const completedSteps = onboardingSteps.filter((step) => step.done).length;
+    const onboardingProgress = onboardingSteps.length ? Math.round((completedSteps / onboardingSteps.length) * 100) : 0;
+    const showOnboarding = Boolean(currentUser?.id) && !onboardingDismissed && !loading && completedSteps < onboardingSteps.length;
+
+    const handleDismissOnboarding = () => {
+        setOnboardingDismissed(true);
+        localStorage.setItem('onboarding_dismissed', '1');
+    };
+
     const getOrderValue = useCallback((postId) => {
         if (!orderMapRef.current.has(postId)) {
             orderMapRef.current.set(postId, Math.random());
@@ -302,6 +352,63 @@ const HomePage = () => {
                                     </Link>
                                 </div>
                             </div>
+
+                    <div className="feed-category-bar" aria-label="Browse categories">
+                        <button
+                            type="button"
+                            className={`filter-chip feed-category-chip ${selectedCategory === 'All' ? 'active' : ''}`}
+                            onClick={() => setSelectedCategory('All')}
+                        >
+                            All ({posts.length})
+                        </button>
+                        {categories.map(({ category, count }) => (
+                            <button
+                                key={category}
+                                type="button"
+                                className={`filter-chip feed-category-chip ${selectedCategory === category ? 'active' : ''}`}
+                                onClick={() => setSelectedCategory(category)}
+                            >
+                                {category} ({count})
+                            </button>
+                        ))}
+                    </div>
+
+                    {showOnboarding && (
+                        <div className="onboarding-card animate-fade-in">
+                            <div className="onboarding-header">
+                                <div>
+                                    <div className="onboarding-kicker">New here?</div>
+                                    <h2 className="onboarding-title">Get started in three quick steps</h2>
+                                    <p className="onboarding-subtitle">Complete the basics and make your first race feel at home.</p>
+                                </div>
+                                <div className="onboarding-progress">
+                                    <span>{completedSteps}/{onboardingSteps.length} done</span>
+                                    <div className="onboarding-progress-bar" aria-hidden="true">
+                                        <span style={{ width: `${onboardingProgress}%` }}></span>
+                                    </div>
+                                    <button type="button" className="onboarding-dismiss" onClick={handleDismissOnboarding}>
+                                        Dismiss
+                                    </button>
+                                </div>
+                            </div>
+                            <div className="onboarding-grid">
+                                {onboardingSteps.map((step) => (
+                                    <div key={step.key} className={`onboarding-step ${step.done ? 'is-complete' : ''}`}>
+                                        <div className="onboarding-step-icon">
+                                            {step.done ? <CheckCircle2 size={18} /> : <CircleDashed size={18} />}
+                                        </div>
+                                        <div className="onboarding-step-content">
+                                            <h3>{step.title}</h3>
+                                            <p>{step.description}</p>
+                                        </div>
+                                        <div className="onboarding-step-action">
+                                            {step.action}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
 
                     {loading ? (
                         <div className="feed-list">

@@ -1,8 +1,12 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import Navbar from './Navbar';
 import AppSidebar from './AppSidebar';
 
 const Layout = ({ children, sidebar, contentClassName = '' }) => {
+    const [mobileNavOpen, setMobileNavOpen] = useState(false);
+    const location = useLocation();
+
     useEffect(() => {
         const handleShortcut = (event) => {
             const key = event.key.toLowerCase();
@@ -29,17 +33,57 @@ const Layout = ({ children, sidebar, contentClassName = '' }) => {
         return () => window.removeEventListener('keydown', handleShortcut);
     }, []);
 
+    useEffect(() => {
+        setMobileNavOpen(false);
+    }, [location.pathname, location.search]);
+
+    const toggleMobileNav = () => {
+        setMobileNavOpen((prev) => !prev);
+    };
+
+    const closeMobileNav = () => {
+        setMobileNavOpen(false);
+    };
+
     return (
         <div className="app-shell">
-            <AppSidebar>
+            <AppSidebar className="app-sidebar--desktop">
                 {sidebar}
             </AppSidebar>
             <div className="app-shell-main">
-                <Navbar />
+                <Navbar onMenuClick={toggleMobileNav} />
                 <main className={`main-content ${contentClassName}`.trim()}>
                     {children}
                 </main>
             </div>
+
+            <div className={`mobile-nav ${mobileNavOpen ? 'is-open' : ''}`} aria-hidden={!mobileNavOpen}>
+                <div className="mobile-nav-header">
+                    <Link to="/" className="sidebar-brand" onClick={closeMobileNav}>
+                        Freemind
+                    </Link>
+                    <button type="button" className="mobile-nav-close" onClick={closeMobileNav} aria-label="Close navigation">
+                        X
+                    </button>
+                </div>
+                <nav className="mobile-nav-links">
+                    <NavLink to="/" end className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
+                        Explore
+                    </NavLink>
+                    <NavLink to="/posts/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
+                        Create Race
+                    </NavLink>
+                    <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
+                        My Profile
+                    </NavLink>
+                </nav>
+                {sidebar ? (
+                    <div className="mobile-nav-sections">
+                        {sidebar}
+                    </div>
+                ) : null}
+            </div>
+            {mobileNavOpen && <button type="button" className="mobile-nav-overlay" onClick={closeMobileNav} aria-label="Close navigation overlay"></button>}
         </div>
     );
 };
