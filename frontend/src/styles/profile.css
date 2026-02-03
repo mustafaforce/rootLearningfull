@@ -404,12 +404,15 @@
   overflow: hidden;
   background: var(--surface-elevated);
   box-shadow: var(--shadow-sm);
+  --profile-hero-body-top: 1.25rem;
+  --profile-hero-avatar-offset: 90px;
 }
 
 .profile-hero-cover {
   position: relative;
   height: 260px;
   background: var(--surface-muted);
+  z-index: 1;
 }
 
 .profile-hero-cover img {
@@ -451,10 +454,12 @@
 }
 
 .profile-hero-body {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 1.5rem;
   align-items: center;
-  padding: 0 var(--card-padding-lg) var(--card-padding-lg);
+  padding: var(--profile-hero-body-top) var(--card-padding-lg) var(--card-padding-lg);
 }
 
 .profile-hero-avatar {
@@ -464,12 +469,14 @@
   overflow: hidden;
   border: 4px solid var(--surface);
   background: var(--surface);
-  margin-top: -90px;
+  margin-top: calc(-1 * (var(--profile-hero-avatar-offset) + var(--profile-hero-body-top)));
   box-shadow: var(--shadow-md);
   flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  position: relative;
+  z-index: 3;
 }
 
 .profile-hero-avatar img {
@@ -719,6 +726,11 @@
 }
 
 @media (max-width: 900px) {
+  .profile-hero {
+    --profile-hero-body-top: 1rem;
+    --profile-hero-avatar-offset: 70px;
+  }
+
   .profile-content-grid {
     grid-template-columns: 1fr;
   }
@@ -726,11 +738,11 @@
   .profile-hero-body {
     flex-direction: column;
     align-items: flex-start;
-    padding: var(--card-padding);
+    padding: var(--profile-hero-body-top) var(--card-padding) var(--card-padding);
   }
 
   .profile-hero-avatar {
-    margin-top: -70px;
+    margin-top: calc(-1 * (var(--profile-hero-avatar-offset) + var(--profile-hero-body-top)));
     width: 96px;
     height: 96px;
   }
