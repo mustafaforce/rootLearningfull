@@ -12,9 +12,10 @@ import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
 import { ToastProvider } from './components/ui/ToastProvider';
 import ErrorBoundary from './components/ui/ErrorBoundary';
+import { useUser } from './lib/UserContext';
 
 const ProtectedRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
+  const { token } = useUser();
   if (!token) {
     return <Navigate to="/login" replace />;
   }
@@ -22,7 +23,7 @@ const ProtectedRoute = ({ children }) => {
 };
 
 const PublicRoute = ({ children }) => {
-  const token = localStorage.getItem('token');
+  const { token } = useUser();
   if (token) {
     return <Navigate to="/" replace />;
   }

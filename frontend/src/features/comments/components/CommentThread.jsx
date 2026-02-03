@@ -4,6 +4,7 @@ import Button from '../../../components/ui/Button';
 import { useToast } from '../../../components/ui/ToastProvider';
 import './CommentThread.css';
 import { MessageCircle } from 'lucide-react';
+import { useUser } from '../../../lib/UserContext';
 
 const CommentItem = ({ comment, onReply, onVote, onDelete, currentUserId }) => {
     const [showReplyForm, setShowReplyForm] = useState(false);
@@ -72,11 +73,10 @@ const CommentThread = ({ postId, episodeId }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const { notify } = useToast();
-    const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+    const { user: currentUser, token } = useUser();
 
     const fetchComments = async () => {
         try {
-            const token = localStorage.getItem('token');
             const data = await api.get(`/posts/${postId}/episodes/${episodeId}/comments`, token);
             setComments(data || []);
         } catch (err) {
@@ -93,7 +93,6 @@ const CommentThread = ({ postId, episodeId }) => {
     const handleCreateComment = async (e) => {
         e.preventDefault();
         try {
-            const token = localStorage.getItem('token');
             await api.post(`/posts/${postId}/episodes/${episodeId}/comments`, { body: newComment }, token);
             setNewComment('');
             fetchComments();
@@ -104,7 +103,6 @@ const CommentThread = ({ postId, episodeId }) => {
 
     const handleReply = async (parentID, body) => {
         try {
-            const token = localStorage.getItem('token');
             await api.post(`/comments/${parentID}/replies`, { body }, token);
             fetchComments();
         } catch (err) {
@@ -114,7 +112,6 @@ const CommentThread = ({ postId, episodeId }) => {
 
     const handleVote = async (commentID) => {
         try {
-            const token = localStorage.getItem('token');
             await api.post(`/comments/${commentID}/vote`, {}, token);
             fetchComments();
         } catch (err) {
@@ -125,7 +122,6 @@ const CommentThread = ({ postId, episodeId }) => {
     const handleDelete = async (commentID) => {
         if (!window.confirm('Are you sure you want to delete this comment?')) return;
         try {
-            const token = localStorage.getItem('token');
             await api.delete(`/comments/${commentID}`, token);
             fetchComments();
         } catch (err) {
@@ -164,7 +160,7 @@ const CommentThread = ({ postId, episodeId }) => {
                             onReply={handleReply}
                             onVote={handleVote}
                             onDelete={handleDelete}
-                            currentUserId={currentUser.id}
+                            currentUserId={currentUser?.id}
                         />
                     ))
                 )}

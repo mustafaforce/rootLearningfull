@@ -7,6 +7,7 @@ import CommentThread from '../../comments/components/CommentThread';
 import { useToast } from '../../../components/ui/ToastProvider';
 import StatusCard from '../../../components/ui/StatusCard';
 import { AlertTriangle } from 'lucide-react';
+import { useUser } from '../../../lib/UserContext';
 
 const EpisodeDetailPage = () => {
     const { postId, episodeId } = useParams();
@@ -17,11 +18,11 @@ const EpisodeDetailPage = () => {
     const [error, setError] = useState('');
     const [status, setStatus] = useState('');
     const { notify } = useToast();
+    const { token } = useUser();
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const token = localStorage.getItem('token');
                 const postData = await api.get(`/posts/${postId}`, token);
                 const episodesData = await api.get(`/posts/${postId}/episodes`, token);
                 const progressData = await api.get(`/posts/${postId}/progress`, token);
@@ -44,11 +45,10 @@ const EpisodeDetailPage = () => {
         };
 
         fetchData();
-    }, [postId, episodeId]);
+    }, [postId, episodeId, token]);
 
     const handleUpdateStatus = async (newStatus) => {
         try {
-            const token = localStorage.getItem('token');
             await api.put(`/posts/${postId}/episodes/${episodeId}/progress`, { status: newStatus }, token);
             setStatus(newStatus);
             notify('Progress updated.', { type: 'success' });

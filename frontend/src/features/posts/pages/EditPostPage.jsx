@@ -5,11 +5,13 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
+import { useUser } from '../../../lib/UserContext';
 
 const EditPostPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { notify } = useToast();
+    const { token } = useUser();
     const [loading, setLoading] = useState(false);
     const [pageLoading, setPageLoading] = useState(true);
     const [uploadingCover, setUploadingCover] = useState(false);
@@ -29,7 +31,6 @@ const EditPostPage = () => {
     useEffect(() => {
         const fetchPost = async () => {
             try {
-                const token = localStorage.getItem('token');
                 const data = await api.get(`/posts/${id}`, token);
                 setFormData({
                     title: data.title || '',
@@ -48,7 +49,7 @@ const EditPostPage = () => {
         };
 
         fetchPost();
-    }, [id]);
+    }, [id, token]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -94,7 +95,6 @@ const EditPostPage = () => {
         if (!file) return;
         setUploadingCover(true);
         try {
-            const token = localStorage.getItem('token');
             const response = await api.upload('/uploads?kind=image', file, token);
             setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
             notify('Cover uploaded.', { type: 'success' });
@@ -111,7 +111,6 @@ const EditPostPage = () => {
         if (!files.length) return;
         setUploadingAssets(true);
         try {
-            const token = localStorage.getItem('token');
             const uploaded = [];
             for (const file of files) {
                 const result = await api.upload(`/posts/${id}/assets`, file, token);
@@ -149,7 +148,6 @@ const EditPostPage = () => {
         }
 
         try {
-            const token = localStorage.getItem('token');
             const payload = {
                 ...formData,
                 episode_count: formData.episode_count === '' ? 0 : Number(formData.episode_count)

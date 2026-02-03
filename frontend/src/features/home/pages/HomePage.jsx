@@ -6,6 +6,7 @@ import Button from '../../../components/ui/Button';
 import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
 import { api } from '../../../lib/api';
+import { useUser } from '../../../lib/UserContext';
 
 const HomePage = () => {
     const [posts, setPosts] = useState([]);
@@ -18,7 +19,7 @@ const HomePage = () => {
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
-    const currentUser = useMemo(() => JSON.parse(localStorage.getItem('user') || '{}'), []);
+    const { user: currentUser, token } = useUser();
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -104,7 +105,6 @@ const HomePage = () => {
         setError('');
 
         try {
-            const token = localStorage.getItem('token');
             const data = await api.get(`/posts?limit=${pageSize}&offset=${offsetValue}`, token);
             const nextPosts = data || [];
             if (append) {
@@ -123,7 +123,7 @@ const HomePage = () => {
                 setLoading(false);
             }
         }
-    }, [mergeUnique, pageSize]);
+    }, [mergeUnique, pageSize, token]);
 
     useEffect(() => {
         const cached = readCache();
@@ -182,7 +182,6 @@ const HomePage = () => {
     }, [error, fetchPosts, hasMore, loading, loadingMore, offset]);
 
     const handleToggleStar = async (postId) => {
-        const token = localStorage.getItem('token');
         if (!token) {
             throw new Error('Please log in to star posts');
         }

@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
+import { useUser } from '../../../lib/UserContext';
 
 const FollowListModal = ({
     isOpen,
@@ -19,6 +20,7 @@ const FollowListModal = ({
     const [loadingMore, setLoadingMore] = useState(false);
     const [error, setError] = useState('');
     const [actionId, setActionId] = useState(null);
+    const { token } = useUser();
     const limit = 12;
 
     const isSelf = useMemo(() => Boolean(userId && currentUserId && userId === currentUserId), [currentUserId, userId]);
@@ -52,7 +54,6 @@ const FollowListModal = ({
         setError('');
 
         try {
-            const token = localStorage.getItem('token');
             const params = new URLSearchParams();
             params.set('limit', String(limit));
             params.set('offset', String(offsetValue));
@@ -74,7 +75,7 @@ const FollowListModal = ({
                 setLoading(false);
             }
         }
-    }, [endpoint, limit, userId]);
+    }, [endpoint, limit, token, userId]);
 
     useEffect(() => {
         if (!isOpen || !userId) return;
@@ -93,7 +94,6 @@ const FollowListModal = ({
         if (!targetId || actionId) return;
         setActionId(targetId);
         try {
-            const token = localStorage.getItem('token');
             if (isFollowing) {
                 await api.delete(`/users/${targetId}/follow`, token);
             } else {

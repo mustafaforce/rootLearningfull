@@ -5,6 +5,7 @@ import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import { login } from '../api/auth';
 import { useToast } from '../../../components/ui/ToastProvider';
+import { useUser } from '../../../lib/UserContext';
 
 const LoginPage = () => {
     const navigate = useNavigate();
@@ -14,6 +15,7 @@ const LoginPage = () => {
     const [formError, setFormError] = useState('');
     const [loading, setLoading] = useState(false);
     const { notify } = useToast();
+    const { setUser, setToken } = useUser();
 
     const validate = () => {
         const nextErrors = {};
@@ -42,8 +44,8 @@ const LoginPage = () => {
                 setFormError(data.error);
                 notify(data.error, { type: 'error' });
             } else {
-                localStorage.setItem('token', data.token);
-                localStorage.setItem('user', JSON.stringify(data.user));
+                setToken(data.token);
+                setUser(data.user);
                 notify('Welcome back!', { type: 'success' });
                 navigate('/');
             }

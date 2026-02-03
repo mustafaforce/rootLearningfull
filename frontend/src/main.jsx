@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import { UserProvider } from './lib/UserContext.jsx'
 
 const getPreferredTheme = () => {
   const stored = localStorage.getItem('theme')
@@ -15,6 +16,8 @@ document.documentElement.setAttribute('data-theme', getPreferredTheme())
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App />
+    <UserProvider>
+      <App />
+    </UserProvider>
   </StrictMode>,
 )

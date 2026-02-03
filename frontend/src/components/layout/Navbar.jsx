@@ -3,21 +3,12 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, Moon, Search, Sun } from 'lucide-react';
 import Button from '../ui/Button';
 import { api } from '../../lib/api';
+import { useUser } from '../../lib/UserContext';
 
 const Navbar = ({ onMenuClick }) => {
     const navigate = useNavigate();
     const location = useLocation();
-    const readStoredUser = () => {
-        const storedUser = localStorage.getItem('user');
-        if (!storedUser) return null;
-        try {
-            return JSON.parse(storedUser);
-        } catch {
-            return null;
-        }
-    };
-
-    const [user, setUser] = useState(readStoredUser);
+    const { user, logout, token } = useUser();
     const userInitial = user?.name?.charAt(0)?.toUpperCase() || '?';
     const [theme, setTheme] = useState(() => {
         const current = document.documentElement.getAttribute('data-theme');
@@ -29,39 +20,8 @@ const Navbar = ({ onMenuClick }) => {
         localStorage.setItem('theme', theme);
     }, [theme]);
 
-    useEffect(() => {
-        const handleUserSync = () => {
-            setUser(readStoredUser());
-        };
-        window.addEventListener('user-updated', handleUserSync);
-        window.addEventListener('storage', handleUserSync);
-        return () => {
-            window.removeEventListener('user-updated', handleUserSync);
-            window.removeEventListener('storage', handleUserSync);
-        };
-    }, []);
-
-    useEffect(() => {
-        const token = localStorage.getItem('token');
-        if (!token) return;
-        let isMounted = true;
-        api.get('/me', token)
-            .then((data) => {
-                if (!isMounted || !data) return;
-                localStorage.setItem('user', JSON.stringify(data));
-                setUser(data);
-            })
-            .catch(() => {
-                // Ignore fetch errors; fallback to stored user.
-            });
-        return () => {
-            isMounted = false;
-        };
-    }, []);
-
     const handleLogout = () => {
-        localStorage.removeItem('token');
-        localStorage.removeItem('user');
+        logout();
         navigate('/login');
     };
 
@@ -114,7 +74,6 @@ const Navbar = ({ onMenuClick }) => {
         setSuggestionsLoading(true);
         setSuggestionsError('');
 
-        const token = localStorage.getItem('token');
         const params = new URLSearchParams();
         params.set('q', trimmed);
         params.set('limit', '5');
