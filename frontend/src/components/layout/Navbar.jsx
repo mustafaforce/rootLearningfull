@@ -30,6 +30,7 @@ const Navbar = ({ onMenuClick }) => {
     };
 
     const [searchValue, setSearchValue] = useState('');
+    const [searchType, setSearchType] = useState('all');
     const [debouncedSearchValue, setDebouncedSearchValue] = useState('');
     const [suggestions, setSuggestions] = useState([]);
     const [suggestionsOpen, setSuggestionsOpen] = useState(false);
@@ -48,8 +49,10 @@ const Navbar = ({ onMenuClick }) => {
         if (location.pathname === '/search') {
             const params = new URLSearchParams(location.search);
             setSearchValue(params.get('q') || '');
+            setSearchType(params.get('type') || 'all');
         } else {
             setSearchValue('');
+            setSearchType('all');
         }
         setSuggestions([]);
         setSuggestionsOpen(false);
@@ -85,10 +88,18 @@ const Navbar = ({ onMenuClick }) => {
         params.set('limit', '5');
         params.set('offset', '0');
 
-        api.get(`/posts?${params.toString()}`, token)
+        const endpoint = searchType === 'profile'
+            ? `/users/search?${params.toString()}`
+            : `/posts?${params.toString()}`;
+
+        api.get(endpoint, token)
             .then((data) => {
                 if (requestId !== requestIdRef.current) return;
-                setSuggestions(Array.isArray(data) ? data : []);
+                const items = Array.isArray(data) ? data : [];
+                setSuggestions(items.map((item) => ({
+                    ...item,
+                    _type: searchType === 'profile' ? 'user' : 'post'
+                })));
             })
             .catch((err) => {
                 if (requestId !== requestIdRef.current) return;
@@ -99,7 +110,7 @@ const Navbar = ({ onMenuClick }) => {
                 if (requestId !== requestIdRef.current) return;
                 setSuggestionsLoading(false);
             });
-    }, [debouncedSearchValue]);
+    }, [debouncedSearchValue, searchType, token]);
 
     useEffect(() => {
         const handleClickOutside = (event) => {
@@ -240,7 +251,14 @@ const Navbar = ({ onMenuClick }) => {
         }
         requestIdRef.current += 1;
         setSuggestionsOpen(false);
-        navigate(`/search?q=${encodeURIComponent(trimmed)}`);
+        const params = new URLSearchParams();
+        params.set('q', trimmed);
+        if (searchType && searchType !== 'all') {
+            params.set('type', searchType);
+        } else {
+            params.set('type', 'all');
+        }
+        navigate(`/search?${params.toString()}`);
     };
 
     const trimmedSearchValue = searchValue.trim();
@@ -275,7 +293,17 @@ const Navbar = ({ onMenuClick }) => {
                         }
                     }}
                 />
-                <span className="topbar-search-hint">Enter</span>
+                <div className="topbar-search-type">
+                    <select
+                        value={searchType}
+                        onChange={(event) => setSearchType(event.target.value)}
+                        aria-label="Search type"
+                    >
+                        <option value="all">All</option>
+                        <option value="race">Races</option>
+                        <option value="profile">Profiles</option>
+                    </select>
+                </div>
                 {showSuggestions && (
                     <div className="topbar-search-dropdown" role="listbox" aria-label="Search results">
                         {suggestionsLoading ? (
@@ -286,32 +314,44 @@ const Navbar = ({ onMenuClick }) => {
                             <div className="topbar-search-status">No results</div>
                         ) : (
                             <div className="topbar-search-results">
-                                {suggestions.map((post) => (
-                                    <Link
-                                        key={post.id}
-                                        to={`/posts/${post.id}`}
-                                        className="topbar-search-item"
-                                        onClick={() => setSuggestionsOpen(false)}
-                                    >
-                                        <span className="topbar-search-title">{post.title || 'Untitled race'}</span>
-                                        <span className="topbar-search-meta">
-                                            {post.category ? post.category : 'Uncategorized'}
-                                            {post.owner_name ? ` · ${post.owner_name}` : ''}
-                                        </span>
-                                    </Link>
-                                ))}
-                            </div>
-                        )}
-                        <Link
-                            to={`/search?q=${encodeURIComponent(trimmedSearchValue)}`}
-                            className="topbar-search-all"
-                            onClick={() => setSuggestionsOpen(false)}
-                        >
-                            View all results
-                        </Link>
+                        {suggestions.map((item) => (
+                            item._type === 'user' ? (
+                                <Link
+                                    key={`user-${item.id}`}
+                                    to={`/users/${item.id}`}
+                                    className="topbar-search-item"
+                                    onClick={() => setSuggestionsOpen(false)}
+                                >
+                                    <span className="topbar-search-title">{item.name || 'Unknown user'}</span>
+                                    <span className="topbar-search-meta">{item.email || 'Profile'}</span>
+                                </Link>
+                            ) : (
+                                <Link
+                                    key={`post-${item.id}`}
+                                    to={`/posts/${item.id}`}
+                                    className="topbar-search-item"
+                                    onClick={() => setSuggestionsOpen(false)}
+                                >
+                                    <span className="topbar-search-title">{item.title || 'Untitled race'}</span>
+                                    <span className="topbar-search-meta">
+                                        {item.category ? item.category : 'Uncategorized'}
+                                        {item.owner_name ? ` · ${item.owner_name}` : ''}
+                                    </span>
+                                </Link>
+                            )
+                        ))}
                     </div>
                 )}
-            </form>
+                <Link
+                    to={`/search?q=${encodeURIComponent(trimmedSearchValue)}&type=${encodeURIComponent(searchType || 'all')}`}
+                    className="topbar-search-all"
+                    onClick={() => setSuggestionsOpen(false)}
+                >
+                    View all results
+                </Link>
+            </div>
+        )}
+    </form>
             <div className="topbar-actions">
                 <div className="topbar-notifications" ref={notificationsRef}>
                     <button

@@ -3,6 +3,8 @@ package users
 import (
 	"context"
 	"database/sql"
+	"strings"
+
 	"root-learning-backend/internal/database"
 )
 
@@ -172,6 +174,48 @@ func (r *Repository) GetFollowing(ctx context.Context, userID, viewerID, limit, 
 	for rows.Next() {
 		var user FollowUser
 		if err := rows.Scan(&user.ID, &user.Name, &user.AvatarURL, &user.IsFollowing); err != nil {
+			return nil, err
+		}
+		users = append(users, user)
+	}
+	return users, nil
+}
+
+func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offset int) ([]UserSearchItem, error) {
+	normalized := strings.TrimSpace(query)
+	if normalized == "" {
+		return []UserSearchItem{}, nil
+	}
+
+	args := []interface{}{}
+	where := ""
+
+	if len([]rune(normalized)) < 3 {
+		searchValue := "%" + strings.ToLower(normalized) + "%"
+		where = "WHERE LOWER(name) LIKE ? OR LOWER(email) LIKE ?"
+		args = append(args, searchValue, searchValue)
+	} else {
+		where = "WHERE MATCH(name) AGAINST (? IN NATURAL LANGUAGE MODE) OR LOWER(email) LIKE ?"
+		args = append(args, normalized, "%"+strings.ToLower(normalized)+"%")
+	}
+
+	querySQL := `SELECT id, name, email, avatar_url
+			  FROM users
+			  ` + where + `
+			  ORDER BY name ASC
+			  LIMIT ? OFFSET ?`
+	args = append(args, limit, offset)
+
+	rows, err := r.db.QueryContext(ctx, querySQL, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var users []UserSearchItem
+	for rows.Next() {
+		var user UserSearchItem
+		if err := rows.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL); err != nil {
 			return nil, err
 		}
 		users = append(users, user)

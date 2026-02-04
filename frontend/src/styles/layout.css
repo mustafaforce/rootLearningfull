@@ -148,20 +148,40 @@
 .topbar-search-input {
   width: 100%;
   padding-left: 2.5rem;
-  padding-right: 3rem;
+  padding-right: 7.5rem;
   border-radius: 999px;
   background: var(--surface-elevated);
   cursor: text;
 }
 
-.topbar-search-hint {
+.topbar-search-type {
   position: absolute;
-  right: 0.85rem;
-  font-size: 0.7rem;
-  color: var(--muted-foreground);
+  right: 0.5rem;
+}
+
+.topbar-search-type select {
+  appearance: none;
+  border: 1px solid var(--border);
   background: var(--surface-muted);
-  padding: 0.1rem 0.4rem;
+  color: var(--muted-foreground);
+  padding: 0.2rem 1.6rem 0.2rem 0.65rem;
   border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.topbar-search-type::after {
+  content: '';
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid var(--muted-foreground);
+  border-bottom: 2px solid var(--muted-foreground);
+  transform: translateY(-50%) rotate(45deg);
+  pointer-events: none;
 }
 
 .topbar-search-dropdown {
@@ -1044,6 +1064,79 @@
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--foreground);
+}
+
+.search-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.search-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.search-section-header span {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.profile-results-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem;
+}
+
+.profile-result-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--foreground);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), transform var(--transition-fast);
+}
+
+.profile-result-card:hover {
+  border-color: var(--brand-600);
+  box-shadow: var(--shadow-sm);
+  transform: translateY(-1px);
+}
+
+.profile-result-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+}
+
+.profile-result-avatar-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
+  font-weight: 700;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.profile-result-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.profile-result-meta {
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
 }
 
 .filter-chip {

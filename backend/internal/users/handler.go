@@ -165,3 +165,16 @@ func (h *Handler) ListFollowing(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, users)
 }
+
+func (h *Handler) SearchUsers(c *gin.Context) {
+	query := c.Query("q")
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+
+	users, err := h.service.SearchUsers(c.Request.Context(), query, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to search users"})
+		return
+	}
+	c.JSON(http.StatusOK, users)
+}

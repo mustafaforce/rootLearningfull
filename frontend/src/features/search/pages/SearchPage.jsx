@@ -27,7 +27,12 @@ const SearchPage = () => {
     const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const queryFromUrl = searchParams.get('q') || '';
+    const typeFromUrl = searchParams.get('type') || 'all';
     const { user: currentUser, token } = useUser();
+    const [searchType, setSearchType] = useState(typeFromUrl);
+    const [users, setUsers] = useState([]);
+    const [usersLoading, setUsersLoading] = useState(false);
+    const [usersError, setUsersError] = useState('');
     const cacheKey = 'search_state_v1';
     const cacheTtlMs = 60 * 1000;
     const pageSize = 12;
@@ -42,6 +47,10 @@ const SearchPage = () => {
                 sessionStorage.removeItem(cacheKey);
                 return null;
             }
+            if (data.searchType && data.searchType !== typeFromUrl) {
+                sessionStorage.removeItem(cacheKey);
+                return null;
+            }
             if (data.userId && currentUser?.id && data.userId !== currentUser.id) {
                 sessionStorage.removeItem(cacheKey);
                 return null;
@@ -51,7 +60,7 @@ const SearchPage = () => {
         } catch (err) {
             return null;
         }
-    }, [cacheKey, cacheTtlMs, currentUser?.id]);
+    }, [cacheKey, cacheTtlMs, currentUser?.id, typeFromUrl]);
 
     const writeCache = useCallback(() => {
         try {
@@ -63,6 +72,7 @@ const SearchPage = () => {
                 posts,
                 searchQuery,
                 debouncedQuery,
+                searchType,
                 selectedCategory,
                 offset,
                 hasMore,
@@ -71,13 +81,19 @@ const SearchPage = () => {
         } catch (err) {
             // Ignore cache write errors (e.g., storage full).
         }
-    }, [cacheKey, currentUser?.id, debouncedQuery, hasMore, offset, posts, searchQuery, selectedCategory]);
+    }, [cacheKey, currentUser?.id, debouncedQuery, hasMore, offset, posts, searchQuery, searchType, selectedCategory]);
 
     useEffect(() => {
         if (queryFromUrl !== searchQuery) {
             setSearchQuery(queryFromUrl);
         }
     }, [queryFromUrl, searchQuery]);
+
+    useEffect(() => {
+        if (typeFromUrl !== searchType) {
+            setSearchType(typeFromUrl);
+        }
+    }, [typeFromUrl, searchType]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -126,6 +142,14 @@ const SearchPage = () => {
         categoryValue = selectedCategory,
         offsetValue = 0
     } = {}) => {
+        if (searchType === 'profile') {
+            setPosts([]);
+            setLoading(false);
+            setError('');
+            setOffset(0);
+            setHasMore(false);
+            return;
+        }
         if (!queryValue && categoryValue === 'All') {
             setPosts([]);
             setLoading(false);
@@ -181,7 +205,40 @@ const SearchPage = () => {
                 setLoading(false);
             }
         }
-    }, [debouncedQuery, pageSize, selectedCategory, token]);
+    }, [debouncedQuery, pageSize, searchType, selectedCategory, token]);
+
+    const fetchUsers = useCallback(async ({
+        queryValue = debouncedQuery,
+        offsetValue = 0
+    } = {}) => {
+        if (searchType === 'race') {
+            setUsers([]);
+            setUsersLoading(false);
+            setUsersError('');
+            return;
+        }
+        if (!queryValue) {
+            setUsers([]);
+            setUsersLoading(false);
+            setUsersError('');
+            return;
+        }
+        setUsersLoading(true);
+        setUsersError('');
+        try {
+            const params = new URLSearchParams();
+            params.set('q', queryValue);
+            params.set('limit', '20');
+            params.set('offset', String(offsetValue));
+            const data = await api.get(`/users/search?${params.toString()}`, token);
+            setUsers(Array.isArray(data) ? data : []);
+        } catch (err) {
+            setUsersError(err.message);
+            setUsers([]);
+        } finally {
+            setUsersLoading(false);
+        }
+    }, [debouncedQuery, searchType, token]);
 
     useEffect(() => {
         if (skipFetchRef.current) {
@@ -191,6 +248,10 @@ const SearchPage = () => {
 
         fetchPosts({ append: false, offsetValue: 0 });
     }, [debouncedQuery, fetchPosts, selectedCategory]);
+
+    useEffect(() => {
+        fetchUsers({ offsetValue: 0 });
+    }, [debouncedQuery, fetchUsers]);
 
     useEffect(() => {
         const handleShortcut = (event) => {
@@ -298,6 +359,18 @@ const SearchPage = () => {
             .map(([category, count]) => ({ category, count }));
     }, [posts]);
 
+    const showProfiles = Boolean(debouncedQuery) && (searchType === 'all' || searchType === 'profile');
+    const showPosts = Boolean(debouncedQuery) && (searchType === 'all' || searchType === 'race');
+    const profilesEmpty = showProfiles && !usersLoading && !usersError && users.length === 0;
+    const postsEmpty = showPosts && !loading && !error && orderedPosts.length === 0;
+    const showAllEmpty = Boolean(debouncedQuery) && ((showProfiles ? profilesEmpty : true) && (showPosts ? postsEmpty : true));
+    const totalResults = (showProfiles ? users.length : 0) + (showPosts ? posts.length : 0);
+    const resultLabel = loading || usersLoading
+        ? 'Searching...'
+        : debouncedQuery
+            ? `${totalResults} results`
+            : 'Type in the top search';
+
     return (
         <Layout>
             <div className="feed-layout feed-layout--single">
@@ -319,12 +392,12 @@ const SearchPage = () => {
                         <div className="feed-filters">
                             <span className="feed-filter-label">Results</span>
                             <span className="feed-filter-meta">
-                                {loading ? 'Searching...' : debouncedQuery ? `${posts.length} results` : 'Type in the top search'}
+                                {resultLabel}
                             </span>
                         </div>
                     </div>
 
-                    {categories.length > 0 && (
+                    {showPosts && categories.length > 0 && (
                         <div className="feed-filters">
                             <span className="feed-filter-label">Categories</span>
                             <button
@@ -347,31 +420,13 @@ const SearchPage = () => {
                         </div>
                     )}
 
-                    {loading ? (
-                        <div className="feed-list">
-                            {[1, 2, 3].map((i) => (
-                                <div key={i} className="feed-skeleton">
-                                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
-                                    <div className="skeleton skeleton-line"></div>
-                                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
-                                    <div className="skeleton skeleton-line"></div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : error ? (
-                        <StatusCard
-                            title="Search failed"
-                            message={error}
-                            icon={AlertTriangle}
-                            variant="error"
-                        />
-                    ) : !debouncedQuery ? (
+                    {!debouncedQuery ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
                             <h3 className="empty-state-title">Start typing to search</h3>
                             <p className="empty-state-text">Try a race title, category, or a creator name.</p>
                         </div>
-                    ) : orderedPosts.length === 0 ? (
+                    ) : showAllEmpty ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
                             <h3 className="empty-state-title">No results for "{debouncedQuery}"</h3>
@@ -388,17 +443,83 @@ const SearchPage = () => {
                         </div>
                     ) : (
                         <>
-                            <div className="feed-list">
-                                {orderedPosts.map((post) => (
-                                    <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
-                                ))}
-                            </div>
-                            {(loadingMore || hasMore) && (
-                                <div className="feed-load-more">
-                                    {loadingMore ? 'Loading more results...' : 'Scroll for more'}
+                            {showProfiles && (
+                                <div className="search-section">
+                                    <div className="search-section-header">
+                                        <h3>Profiles</h3>
+                                        <span>{users.length}</span>
+                                    </div>
+                                    {usersLoading ? (
+                                        <div className="feed-muted">Searching profiles...</div>
+                                    ) : usersError ? (
+                                        <div className="feed-muted">{usersError}</div>
+                                    ) : users.length === 0 ? (
+                                        <div className="feed-muted">No profiles found.</div>
+                                    ) : (
+                                        <div className="profile-results-grid">
+                                            {users.map((user) => (
+                                                <Link key={user.id} to={`/users/${user.id}`} className="profile-result-card">
+                                                    {user.avatar_url ? (
+                                                        <img src={user.avatar_url} alt={user.name} />
+                                                    ) : (
+                                                        <div className="profile-result-avatar-placeholder">
+                                                            {user.name?.charAt(0)?.toUpperCase() || '?'}
+                                                        </div>
+                                                    )}
+                                                    <div>
+                                                        <div className="profile-result-name">{user.name}</div>
+                                                        <div className="profile-result-meta">{user.email}</div>
+                                                    </div>
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             )}
-                            <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
+
+                            {showPosts && (
+                                <div className="search-section">
+                                    <div className="search-section-header">
+                                        <h3>Races</h3>
+                                        <span>{posts.length}</span>
+                                    </div>
+                                    {loading ? (
+                                        <div className="feed-list">
+                                            {[1, 2, 3].map((i) => (
+                                                <div key={i} className="feed-skeleton">
+                                                    <div className="skeleton skeleton-line skeleton-line--lg"></div>
+                                                    <div className="skeleton skeleton-line"></div>
+                                                    <div className="skeleton skeleton-line skeleton-line--sm"></div>
+                                                    <div className="skeleton skeleton-line"></div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    ) : error ? (
+                                        <StatusCard
+                                            title="Search failed"
+                                            message={error}
+                                            icon={AlertTriangle}
+                                            variant="error"
+                                        />
+                                    ) : orderedPosts.length === 0 ? (
+                                        <div className="feed-muted">No races found.</div>
+                                    ) : (
+                                        <>
+                                            <div className="feed-list">
+                                                {orderedPosts.map((post) => (
+                                                    <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
+                                                ))}
+                                            </div>
+                                            {(loadingMore || hasMore) && (
+                                                <div className="feed-load-more">
+                                                    {loadingMore ? 'Loading more results...' : 'Scroll for more'}
+                                                </div>
+                                            )}
+                                            <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
+                                        </>
+                                    )}
+                                </div>
+                            )}
                         </>
                     )}
                 </section>
