@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"strings"
+	"unicode"
 
 	"root-learning-backend/internal/database"
 )
@@ -187,24 +188,35 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 		return []UserSearchItem{}, nil
 	}
 
-	args := []interface{}{}
-	where := ""
+	likeValue := "%" + strings.ToLower(normalized) + "%"
+	booleanQuery, useFulltext := buildBooleanQuery(normalized)
 
-	if len([]rune(normalized)) < 3 {
-		searchValue := "%" + strings.ToLower(normalized) + "%"
-		where = "WHERE LOWER(name) LIKE ? OR LOWER(email) LIKE ?"
-		args = append(args, searchValue, searchValue)
+	var querySQL string
+	var args []interface{}
+
+	if useFulltext {
+		querySQL = `SELECT id, name, email, avatar_url,
+				   (MATCH(name) AGAINST (? IN BOOLEAN MODE)) * 3 +
+				   (CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 0 END) +
+				   (CASE WHEN LOWER(email) LIKE ? THEN 0.5 ELSE 0 END) AS score
+				FROM users
+				WHERE MATCH(name) AGAINST (? IN BOOLEAN MODE)
+				   OR LOWER(name) LIKE ?
+				   OR LOWER(email) LIKE ?
+				ORDER BY score DESC, name ASC
+				LIMIT ? OFFSET ?`
+		args = []interface{}{booleanQuery, likeValue, likeValue, booleanQuery, likeValue, likeValue, limit, offset}
 	} else {
-		where = "WHERE MATCH(name) AGAINST (? IN NATURAL LANGUAGE MODE) OR LOWER(email) LIKE ?"
-		args = append(args, normalized, "%"+strings.ToLower(normalized)+"%")
+		querySQL = `SELECT id, name, email, avatar_url,
+				   (CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 0 END) +
+				   (CASE WHEN LOWER(email) LIKE ? THEN 0.5 ELSE 0 END) AS score
+				FROM users
+				WHERE LOWER(name) LIKE ?
+				   OR LOWER(email) LIKE ?
+				ORDER BY score DESC, name ASC
+				LIMIT ? OFFSET ?`
+		args = []interface{}{likeValue, likeValue, likeValue, likeValue, limit, offset}
 	}
-
-	querySQL := `SELECT id, name, email, avatar_url
-			  FROM users
-			  ` + where + `
-			  ORDER BY name ASC
-			  LIMIT ? OFFSET ?`
-	args = append(args, limit, offset)
 
 	rows, err := r.db.QueryContext(ctx, querySQL, args...)
 	if err != nil {
@@ -215,10 +227,39 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 	var users []UserSearchItem
 	for rows.Next() {
 		var user UserSearchItem
-		if err := rows.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL); err != nil {
+		var score float64
+		if err := rows.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &score); err != nil {
 			return nil, err
 		}
 		users = append(users, user)
 	}
 	return users, nil
+}
+
+func buildBooleanQuery(raw string) (string, bool) {
+	terms := strings.Fields(strings.ToLower(raw))
+	var tokens []string
+	useFulltext := false
+
+	for _, term := range terms {
+		var b strings.Builder
+		for _, r := range term {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				b.WriteRune(r)
+			}
+		}
+		clean := b.String()
+		if clean == "" {
+			continue
+		}
+		if len([]rune(clean)) >= 4 {
+			useFulltext = true
+		}
+		tokens = append(tokens, clean+"*")
+	}
+
+	if len(tokens) == 0 || !useFulltext {
+		return "", false
+	}
+	return strings.Join(tokens, " "), true
 }
