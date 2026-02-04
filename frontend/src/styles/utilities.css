@@ -12,7 +12,7 @@
 }
 
 .empty-state {
-  text-align: center;
+  text-align: left;
   padding: var(--card-padding-lg);
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -23,7 +23,7 @@
 .empty-state-icon {
   width: 48px;
   height: 48px;
-  margin: 0 auto 0.75rem;
+  margin: 0 0 0.75rem;
   color: var(--brand-600);
 }
 
@@ -42,7 +42,7 @@
 .empty-state-actions {
   display: flex;
   gap: 0.75rem;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap: wrap;
 }
 
