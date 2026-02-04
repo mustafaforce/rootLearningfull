@@ -169,6 +169,9 @@ func (s *progressService) GetResume(userID int) (*ResumeResponse, error) {
 	if err != nil {
 		return nil, err
 	}
+	if totalEpisodes > 0 && myProgress.Completed >= totalEpisodes {
+		return nil, nil
+	}
 
 	progress := ResumeProgress{
 		Completed:     myProgress.Completed,
