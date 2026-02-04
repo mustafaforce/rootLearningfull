@@ -50,3 +50,10 @@ type FollowUser struct {
 	AvatarURL   *string `json:"avatar_url"`
 	IsFollowing bool    `json:"is_following"`
 }
+
+type UserSearchItem struct {
+	ID        int     `json:"id"`
+	Name      string  `json:"name"`
+	Email     string  `json:"email"`
+	AvatarURL *string `json:"avatar_url"`
+}

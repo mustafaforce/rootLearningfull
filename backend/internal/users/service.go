@@ -99,3 +99,13 @@ func (s *Service) GetFollowing(ctx context.Context, userID, viewerID, limit, off
 func (s *Service) UpdateProfile(ctx context.Context, id int, req *UpdateProfileRequest) error {
 	return s.repo.Update(ctx, id, req)
 }
+
+func (s *Service) SearchUsers(ctx context.Context, query string, limit, offset int) ([]UserSearchItem, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+	if offset < 0 {
+		offset = 0
+	}
+	return s.repo.SearchUsers(ctx, query, limit, offset)
+}
