@@ -13,6 +13,8 @@ const ProfilePage = () => {
     const [loading, setLoading] = useState(true);
     const [uploadingAvatar, setUploadingAvatar] = useState(false);
     const [uploadingCover, setUploadingCover] = useState(false);
+    const [pendingAvatarFile, setPendingAvatarFile] = useState(null);
+    const [pendingCoverFile, setPendingCoverFile] = useState(null);
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [errors, setErrors] = useState({});
@@ -193,10 +195,10 @@ const ProfilePage = () => {
         if (!formData.name.trim()) {
             nextErrors.name = 'Name is required';
         }
-        if (!isValidUrl(formData.avatar_url)) {
+        if (!pendingAvatarFile && !isValidUrl(formData.avatar_url)) {
             nextErrors.avatar_url = 'Enter a valid URL';
         }
-        if (!isValidUrl(formData.cover_url)) {
+        if (!pendingCoverFile && !isValidUrl(formData.cover_url)) {
             nextErrors.cover_url = 'Enter a valid URL';
         }
         if (!isValidUrl(formData.website_url)) {
@@ -215,32 +217,22 @@ const ProfilePage = () => {
         return Object.keys(nextErrors).length === 0;
     };
 
-    const handleAvatarUpload = async (file) => {
+    const handleAvatarSelect = (file) => {
         if (!file) return;
-        setUploadingAvatar(true);
-        try {
-            const response = await api.upload('/uploads?kind=image', file, token);
-            setFormData((prev) => ({ ...prev, avatar_url: response.url || '' }));
-            notify('Avatar uploaded.', { type: 'success' });
-        } catch (err) {
-            notify(err.message, { type: 'error' });
-        } finally {
-            setUploadingAvatar(false);
-        }
+        setPendingAvatarFile(file);
     };
 
-    const handleCoverUpload = async (file) => {
+    const handleCoverSelect = (file) => {
         if (!file) return;
-        setUploadingCover(true);
-        try {
-            const response = await api.upload('/uploads?kind=image', file, token);
-            setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
-            notify('Cover uploaded.', { type: 'success' });
-        } catch (err) {
-            notify(err.message, { type: 'error' });
-        } finally {
-            setUploadingCover(false);
-        }
+        setPendingCoverFile(file);
+    };
+
+    const handleRemovePendingAvatar = () => {
+        setPendingAvatarFile(null);
+    };
+
+    const handleRemovePendingCover = () => {
+        setPendingCoverFile(null);
     };
 
     const handleSubmit = async (e) => {
@@ -254,18 +246,43 @@ const ProfilePage = () => {
         }
 
         try {
-            await api.patch('/me', formData, token);
+            let avatarUrl = formData.avatar_url;
+            let coverUrl = formData.cover_url;
+            if (pendingAvatarFile) {
+                setUploadingAvatar(true);
+                const response = await api.upload('/uploads?kind=image', pendingAvatarFile, token);
+                avatarUrl = response.url || '';
+                setPendingAvatarFile(null);
+                setUploadingAvatar(false);
+            }
+            if (pendingCoverFile) {
+                setUploadingCover(true);
+                const response = await api.upload('/uploads?kind=image', pendingCoverFile, token);
+                coverUrl = response.url || '';
+                setPendingCoverFile(null);
+                setUploadingCover(false);
+            }
+
+            const payload = {
+                ...formData,
+                avatar_url: avatarUrl,
+                cover_url: coverUrl
+            };
+            await api.patch('/me', payload, token);
             setSuccess('Profile updated successfully!');
             notify('Profile updated.', { type: 'success' });
             setEditOpen(false);
 
-            const mergedUser = { ...(currentUser || {}), ...formData };
+            setFormData(payload);
+            const mergedUser = { ...(currentUser || {}), ...payload };
             setUser(mergedUser);
         } catch (err) {
             setError(err.message);
             notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
+            setUploadingAvatar(false);
+            setUploadingCover(false);
         }
     };
 
@@ -641,12 +658,26 @@ const ProfilePage = () => {
                                     type="file"
                                     accept="image/*"
                                     className="input-file"
-                                    onChange={(e) => handleAvatarUpload(e.target.files?.[0])}
-                                    disabled={uploadingAvatar}
+                                    onChange={(e) => {
+                                        handleAvatarSelect(e.target.files?.[0]);
+                                        e.target.value = '';
+                                    }}
+                                    disabled={uploadingAvatar || loading}
                                 />
                                 <div className="input-hint">
-                                    {uploadingAvatar ? 'Uploading avatar...' : 'Upload a profile photo (jpg, png, webp, gif).'}
+                                    {pendingAvatarFile ? 'Profile photo will upload when you save.' : 'Upload a profile photo (jpg, png, webp, gif).'}
                                 </div>
+                                {pendingAvatarFile && (
+                                    <div className="asset-row asset-row--pending">
+                                        <div>
+                                            <div className="asset-name">{pendingAvatarFile.name}</div>
+                                            <div className="asset-meta">Ready to upload</div>
+                                        </div>
+                                        <button type="button" className="asset-remove" onClick={handleRemovePendingAvatar}>
+                                            Remove
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="form-group">
@@ -662,12 +693,26 @@ const ProfilePage = () => {
                                     type="file"
                                     accept="image/*"
                                     className="input-file"
-                                    onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-                                    disabled={uploadingCover}
+                                    onChange={(e) => {
+                                        handleCoverSelect(e.target.files?.[0]);
+                                        e.target.value = '';
+                                    }}
+                                    disabled={uploadingCover || loading}
                                 />
                                 <div className="input-hint">
-                                    {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                                    {pendingCoverFile ? 'Cover image will upload when you save.' : 'Upload a cover image (jpg, png, webp, gif).'}
                                 </div>
+                                {pendingCoverFile && (
+                                    <div className="asset-row asset-row--pending">
+                                        <div>
+                                            <div className="asset-name">{pendingCoverFile.name}</div>
+                                            <div className="asset-meta">Ready to upload</div>
+                                        </div>
+                                        <button type="button" className="asset-remove" onClick={handleRemovePendingCover}>
+                                            Remove
+                                        </button>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="form-group">

@@ -256,3 +256,31 @@ func (h *Handler) ListAssets(c *gin.Context) {
 
 	c.JSON(http.StatusOK, assets)
 }
+
+func (h *Handler) DeleteAsset(c *gin.Context) {
+	postID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid post ID"})
+		return
+	}
+	assetID, err := strconv.Atoi(c.Param("assetId"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid asset ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	if err := h.service.RemoveAsset(c.Request.Context(), userID, postID, assetID); err != nil {
+		switch err {
+		case ErrPostNotFound, ErrAssetNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": err.Error()})
+		case ErrUnauthorized:
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to remove this asset"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to remove asset"})
+		}
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

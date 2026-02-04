@@ -19,6 +19,9 @@ const EditPostPage = () => {
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState('');
     const [assets, setAssets] = useState([]);
+    const [pendingCoverFile, setPendingCoverFile] = useState(null);
+    const [pendingAssets, setPendingAssets] = useState([]);
+    const [removingAssetIds, setRemovingAssetIds] = useState(() => new Set());
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -84,45 +87,49 @@ const EditPostPage = () => {
         } else if (!isValidUrl(formData.source_url)) {
             nextErrors.source_url = 'Enter a valid URL';
         }
-        if (!isValidUrl(formData.cover_url)) {
+        if (!pendingCoverFile && !isValidUrl(formData.cover_url)) {
             nextErrors.cover_url = 'Enter a valid URL';
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
     };
 
-    const handleCoverUpload = async (file) => {
+    const handleCoverSelect = (file) => {
         if (!file) return;
-        setUploadingCover(true);
-        try {
-            const response = await api.upload('/uploads?kind=image', file, token);
-            setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
-            notify('Cover uploaded.', { type: 'success' });
-        } catch (err) {
-            notify(err.message, { type: 'error' });
-        } finally {
-            setUploadingCover(false);
-        }
+        setPendingCoverFile(file);
     };
 
-    const handleAttachmentsChange = async (e) => {
+    const handleAttachmentsChange = (e) => {
         const input = e.target;
         const files = Array.from(input.files || []);
         if (!files.length) return;
-        setUploadingAssets(true);
+        setPendingAssets((prev) => [...files, ...prev]);
+        input.value = '';
+    };
+
+    const handleRemovePendingCover = () => {
+        setPendingCoverFile(null);
+    };
+
+    const handleRemovePendingAsset = (index) => {
+        setPendingAssets((prev) => prev.filter((_, idx) => idx !== index));
+    };
+
+    const handleRemoveAsset = async (assetId) => {
+        if (!assetId || removingAssetIds.has(assetId)) return;
+        setRemovingAssetIds((prev) => new Set(prev).add(assetId));
         try {
-            const uploaded = [];
-            for (const file of files) {
-                const result = await api.upload(`/posts/${id}/assets`, file, token);
-                uploaded.push(result);
-            }
-            setAssets((prev) => [...uploaded, ...prev]);
-            notify('Resources uploaded.', { type: 'success' });
+            await api.delete(`/posts/${id}/assets/${assetId}`, token);
+            setAssets((prev) => prev.filter((asset) => asset.id !== assetId));
+            notify('Resource removed.', { type: 'success' });
         } catch (err) {
             notify(err.message, { type: 'error' });
         } finally {
-            setUploadingAssets(false);
-            input.value = '';
+            setRemovingAssetIds((prev) => {
+                const next = new Set(prev);
+                next.delete(assetId);
+                return next;
+            });
         }
     };
 
@@ -148,8 +155,30 @@ const EditPostPage = () => {
         }
 
         try {
+            let coverUrl = formData.cover_url;
+            if (pendingCoverFile) {
+                setUploadingCover(true);
+                const response = await api.upload('/uploads?kind=image', pendingCoverFile, token);
+                coverUrl = response.url || '';
+                setPendingCoverFile(null);
+                setUploadingCover(false);
+            }
+
+            if (pendingAssets.length) {
+                setUploadingAssets(true);
+                const uploaded = [];
+                for (const file of pendingAssets) {
+                    const result = await api.upload(`/posts/${id}/assets`, file, token);
+                    uploaded.push(result);
+                }
+                setAssets((prev) => [...uploaded, ...prev]);
+                setPendingAssets([]);
+                setUploadingAssets(false);
+            }
+
             const payload = {
                 ...formData,
+                cover_url: coverUrl,
                 episode_count: formData.episode_count === '' ? 0 : Number(formData.episode_count)
             };
             await api.put(`/posts/${id}`, payload, token);
@@ -160,6 +189,8 @@ const EditPostPage = () => {
             notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
+            setUploadingCover(false);
+            setUploadingAssets(false);
         }
     };
 
@@ -280,12 +311,26 @@ const EditPostPage = () => {
                             type="file"
                             accept="image/*"
                             className="input-file"
-                            onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-                            disabled={uploadingCover}
+                            onChange={(e) => {
+                                handleCoverSelect(e.target.files?.[0]);
+                                e.target.value = '';
+                            }}
+                            disabled={uploadingCover || loading}
                         />
                         <div className="input-hint">
-                            {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                            {pendingCoverFile ? 'Cover image will upload when you save.' : 'Upload a cover image (jpg, png, webp, gif).'}
                         </div>
+                        {pendingCoverFile && (
+                            <div className="asset-row asset-row--pending">
+                                <div>
+                                    <div className="asset-name">{pendingCoverFile.name}</div>
+                                    <div className="asset-meta">Ready to upload</div>
+                                </div>
+                                <button type="button" className="asset-remove" onClick={handleRemovePendingCover}>
+                                    Remove
+                                </button>
+                            </div>
+                        )}
                     </div>
 
                     <div className="form-group">
@@ -296,28 +341,55 @@ const EditPostPage = () => {
                             accept="image/*,.pdf,.ppt,.pptx,.xls,.xlsx"
                             className="input-file"
                             onChange={handleAttachmentsChange}
-                            disabled={uploadingAssets}
+                            disabled={uploadingAssets || loading}
                         />
                         <div className="input-hint">
-                            {uploadingAssets ? 'Uploading resources...' : 'Upload PDFs, slides, spreadsheets, or extra images.'}
+                            {pendingAssets.length ? 'Files will upload when you save.' : 'Upload PDFs, slides, spreadsheets, or extra images.'}
                         </div>
+                        {pendingAssets.length > 0 && (
+                            <div className="asset-list">
+                                {pendingAssets.map((asset, index) => (
+                                    <div key={`${asset.name}-${index}`} className="asset-row asset-row--pending">
+                                        <div>
+                                            <div className="asset-name">{asset.name}</div>
+                                            <div className="asset-meta">Ready to upload</div>
+                                        </div>
+                                        <button type="button" className="asset-remove" onClick={() => handleRemovePendingAsset(index)}>
+                                            Remove
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
                         {assets.length ? (
                             <div className="asset-list">
                                 {assets.map((asset) => (
-                                    <a key={asset.id || asset.file_url} href={asset.file_url} target="_blank" rel="noopener noreferrer" className="asset-link">
-                                        <span className="asset-name">{asset.file_name}</span>
-                                        <span className="asset-meta">{formatFileSize(asset.size_bytes)}</span>
-                                    </a>
+                                    <div key={asset.id || asset.file_url} className="asset-row">
+                                        <a href={asset.file_url} target="_blank" rel="noopener noreferrer" className="asset-link asset-link--full">
+                                            <span className="asset-name">{asset.file_name}</span>
+                                            <span className="asset-meta">{formatFileSize(asset.size_bytes)}</span>
+                                        </a>
+                                        {asset.id && (
+                                            <button
+                                                type="button"
+                                                className="asset-remove"
+                                                onClick={() => handleRemoveAsset(asset.id)}
+                                                disabled={removingAssetIds.has(asset.id)}
+                                            >
+                                                {removingAssetIds.has(asset.id) ? 'Removing...' : 'Remove'}
+                                            </button>
+                                        )}
+                                    </div>
                                 ))}
                             </div>
                         ) : (
-                            <div className="input-hint">No resources uploaded yet.</div>
+                            !pendingAssets.length && <div className="input-hint">No resources uploaded yet.</div>
                         )}
                     </div>
 
                     <div className="edit-post-actions">
-                        <Button type="submit" disabled={loading || uploadingAssets} style={{ flex: 1 }}>
-                            {loading || uploadingAssets ? 'Saving...' : 'Save Changes'}
+                        <Button type="submit" disabled={loading || uploadingAssets || uploadingCover} style={{ flex: 1 }}>
+                            {loading || uploadingAssets || uploadingCover ? 'Saving...' : 'Save Changes'}
                         </Button>
                         <Button
                             type="button"

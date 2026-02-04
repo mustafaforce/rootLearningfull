@@ -423,3 +423,15 @@ func (r *Repository) ListAssets(ctx context.Context, postID int) ([]PostAsset, e
 	}
 	return assets, nil
 }
+
+func (r *Repository) DeleteAsset(ctx context.Context, postID, ownerID, assetID int) (bool, error) {
+	result, err := r.db.ExecContext(ctx, `DELETE FROM post_assets WHERE id = ? AND post_id = ? AND owner_user_id = ?`, assetID, postID, ownerID)
+	if err != nil {
+		return false, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, err
+	}
+	return affected > 0, nil
+}
