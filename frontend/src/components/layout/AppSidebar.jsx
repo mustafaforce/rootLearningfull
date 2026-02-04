@@ -14,9 +14,6 @@ const AppSidebar = ({ children, className = '' }) => {
                 <NavLink to="/posts/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
                     Create Race
                 </NavLink>
-                <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-                    My Profile
-                </NavLink>
             </nav>
             {children ? (
                 <div className="sidebar-sections">

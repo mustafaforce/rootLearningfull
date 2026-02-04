@@ -164,6 +164,13 @@ const UserProfilePage = () => {
         setFollowModalOpen(true);
     };
 
+    const socialLinks = [
+        { label: 'Website', value: profile?.website_url },
+        { label: 'Twitter', value: profile?.twitter_url },
+        { label: 'GitHub', value: profile?.github_url },
+        { label: 'LinkedIn', value: profile?.linkedin_url }
+    ].filter((link) => link.value);
+
     if (loading) {
         return (
             <Layout>
@@ -277,6 +284,25 @@ const UserProfilePage = () => {
                         ) : (
                             <div className="empty-state">
                                 <p className="empty-state-text">No links added yet.</p>
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="profile-links profile-social">
+                        <div className="profile-links-header">
+                            <h4>Social</h4>
+                        </div>
+                        {socialLinks.length ? (
+                            <div className="profile-links-grid">
+                                {socialLinks.map((link) => (
+                                    <a key={link.label} href={link.value} target="_blank" rel="noopener noreferrer" className="profile-link-pill">
+                                        <span>{link.label}</span>
+                                    </a>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="empty-state">
+                                <p className="empty-state-text">No social links yet.</p>
                             </div>
                         )}
                     </div>

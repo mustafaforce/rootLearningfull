@@ -170,9 +170,15 @@ func (h *Handler) ToggleSave(c *gin.Context) {
 func (h *Handler) ListSaved(c *gin.Context) {
 	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	query := strings.TrimSpace(c.Query("q"))
+	category := strings.TrimSpace(c.Query("category"))
+	sort := strings.TrimSpace(c.Query("sort"))
+	if strings.EqualFold(category, "all") {
+		category = ""
+	}
 
 	userID := c.MustGet("user_id").(int)
-	posts, err := h.service.GetSavedPosts(c.Request.Context(), userID, limit, offset)
+	posts, err := h.service.GetSavedPosts(c.Request.Context(), userID, limit, offset, query, category, sort)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch saved posts"})
 		return

@@ -18,11 +18,11 @@ func NewRepository() *Repository {
 }
 
 func (r *Repository) GetByID(ctx context.Context, id int) (*UserProfile, error) {
-	query := `SELECT id, name, email, avatar_url, cover_url, bio, created_at FROM users WHERE id = ?`
+	query := `SELECT id, name, email, avatar_url, cover_url, bio, website_url, twitter_url, github_url, linkedin_url, created_at FROM users WHERE id = ?`
 	row := r.db.QueryRowContext(ctx, query, id)
 
 	var user UserProfile
-	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.CoverURL, &user.Bio, &user.CreatedAt)
+	err := row.Scan(&user.ID, &user.Name, &user.Email, &user.AvatarURL, &user.CoverURL, &user.Bio, &user.WebsiteURL, &user.TwitterURL, &user.GithubURL, &user.LinkedinURL, &user.CreatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -30,8 +30,8 @@ func (r *Repository) GetByID(ctx context.Context, id int) (*UserProfile, error) 
 }
 
 func (r *Repository) Update(ctx context.Context, id int, req *UpdateProfileRequest) error {
-	query := `UPDATE users SET name = ?, avatar_url = ?, cover_url = ?, bio = ? WHERE id = ?`
-	_, err := r.db.ExecContext(ctx, query, req.Name, req.AvatarURL, req.CoverURL, req.Bio, id)
+	query := `UPDATE users SET name = ?, avatar_url = ?, cover_url = ?, bio = ?, website_url = ?, twitter_url = ?, github_url = ?, linkedin_url = ? WHERE id = ?`
+	_, err := r.db.ExecContext(ctx, query, req.Name, req.AvatarURL, req.CoverURL, req.Bio, req.WebsiteURL, req.TwitterURL, req.GithubURL, req.LinkedinURL, id)
 	return err
 }
 
@@ -188,8 +188,10 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 		return []UserSearchItem{}, nil
 	}
 
-	likeValue := "%" + strings.ToLower(normalized) + "%"
-	booleanQuery, useFulltext := buildBooleanQuery(normalized)
+	lower := strings.ToLower(normalized)
+	likeValue := "%" + lower + "%"
+	prefixValue := lower + "%"
+	booleanQuery, useFulltext := buildBooleanQuery(normalized, 3)
 
 	var querySQL string
 	var args []interface{}
@@ -198,24 +200,52 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 		querySQL = `SELECT id, name, email, avatar_url,
 				   (MATCH(name) AGAINST (? IN BOOLEAN MODE)) * 3 +
 				   (CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 0 END) +
-				   (CASE WHEN LOWER(email) LIKE ? THEN 0.5 ELSE 0 END) AS score
+				   (CASE WHEN LOWER(name) LIKE ? THEN 0.6 ELSE 0 END) +
+				   (CASE WHEN LOWER(email) LIKE ? THEN 0.4 ELSE 0 END) +
+				   (CASE WHEN SOUNDEX(name) = SOUNDEX(?) THEN 0.3 ELSE 0 END) AS score
 				FROM users
 				WHERE MATCH(name) AGAINST (? IN BOOLEAN MODE)
 				   OR LOWER(name) LIKE ?
 				   OR LOWER(email) LIKE ?
+				   OR SOUNDEX(name) = SOUNDEX(?)
 				ORDER BY score DESC, name ASC
 				LIMIT ? OFFSET ?`
-		args = []interface{}{booleanQuery, likeValue, likeValue, booleanQuery, likeValue, likeValue, limit, offset}
+		args = []interface{}{
+			booleanQuery,
+			prefixValue,
+			likeValue,
+			likeValue,
+			normalized,
+			booleanQuery,
+			likeValue,
+			likeValue,
+			normalized,
+			limit,
+			offset,
+		}
 	} else {
 		querySQL = `SELECT id, name, email, avatar_url,
 				   (CASE WHEN LOWER(name) LIKE ? THEN 1 ELSE 0 END) +
-				   (CASE WHEN LOWER(email) LIKE ? THEN 0.5 ELSE 0 END) AS score
+				   (CASE WHEN LOWER(name) LIKE ? THEN 0.6 ELSE 0 END) +
+				   (CASE WHEN LOWER(email) LIKE ? THEN 0.4 ELSE 0 END) +
+				   (CASE WHEN SOUNDEX(name) = SOUNDEX(?) THEN 0.3 ELSE 0 END) AS score
 				FROM users
 				WHERE LOWER(name) LIKE ?
 				   OR LOWER(email) LIKE ?
+				   OR SOUNDEX(name) = SOUNDEX(?)
 				ORDER BY score DESC, name ASC
 				LIMIT ? OFFSET ?`
-		args = []interface{}{likeValue, likeValue, likeValue, likeValue, limit, offset}
+		args = []interface{}{
+			prefixValue,
+			likeValue,
+			likeValue,
+			normalized,
+			likeValue,
+			likeValue,
+			normalized,
+			limit,
+			offset,
+		}
 	}
 
 	rows, err := r.db.QueryContext(ctx, querySQL, args...)
@@ -236,7 +266,7 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 	return users, nil
 }
 
-func buildBooleanQuery(raw string) (string, bool) {
+func buildBooleanQuery(raw string, minLen int) (string, bool) {
 	terms := strings.Fields(strings.ToLower(raw))
 	var tokens []string
 	useFulltext := false
@@ -252,7 +282,7 @@ func buildBooleanQuery(raw string) (string, bool) {
 		if clean == "" {
 			continue
 		}
-		if len([]rune(clean)) >= 4 {
+		if len([]rune(clean)) >= minLen {
 			useFulltext = true
 		}
 		tokens = append(tokens, clean+"*")

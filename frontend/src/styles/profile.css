@@ -329,6 +329,62 @@
   margin-bottom: 1rem;
 }
 
+.profile-section-subtitle {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.profile-saved-header {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.profile-saved-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex: 1;
+}
+
+.profile-saved-search {
+  min-width: 220px;
+  flex: 1;
+}
+
+.profile-saved-search .input {
+  width: 100%;
+}
+
+.profile-saved-select {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 160px;
+}
+
+.profile-saved-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted-foreground);
+}
+
+.profile-saved-pagination {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.profile-saved-page {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
 .profile-links-grid {
   display: flex;
   flex-wrap: wrap;
@@ -564,13 +620,14 @@
 
 .profile-about-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.9fr);
   gap: 1.5rem;
   padding: var(--card-padding);
 }
 
 .profile-page .profile-bio,
-.profile-page .profile-links {
+.profile-page .profile-links,
+.profile-page .profile-social {
   padding: 0;
   border-top: none;
 }
@@ -581,6 +638,11 @@
 }
 
 .profile-page .profile-links {
+  border-left: 1px solid var(--border);
+  padding-left: 1.5rem;
+}
+
+.profile-page .profile-social {
   border-left: 1px solid var(--border);
   padding-left: 1.5rem;
 }
@@ -692,6 +754,16 @@
   gap: 0.5rem;
 }
 
+.profile-social-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.profile-social-field .label {
+  margin-bottom: 0.35rem;
+}
+
 .profile-link-item {
   display: flex;
   align-items: center;
@@ -758,11 +830,35 @@
     padding-top: 1.5rem;
   }
 
+  .profile-page .profile-social {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    padding-top: 1.5rem;
+  }
+
   .profile-races-grid {
     grid-template-columns: 1fr;
   }
 
+  .profile-saved-controls {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .profile-saved-search {
+    min-width: 100%;
+  }
+
+  .profile-saved-select {
+    min-width: 100%;
+  }
+
   .profile-link-row {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-social-grid {
     grid-template-columns: 1fr;
   }
 

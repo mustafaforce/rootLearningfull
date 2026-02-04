@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Moon, Search, Sun } from 'lucide-react';
-import Button from '../ui/Button';
 import { api } from '../../lib/api';
 import { useUser } from '../../lib/UserContext';
 
@@ -40,6 +39,9 @@ const Navbar = ({ onMenuClick }) => {
     const requestIdRef = useRef(0);
     const notificationsRef = useRef(null);
     const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const userMenuRef = useRef(null);
+    const [userMenuOpen, setUserMenuOpen] = useState(false);
+    const [navAvatarError, setNavAvatarError] = useState(false);
     const [notifications, setNotifications] = useState([]);
     const [notificationsLoading, setNotificationsLoading] = useState(false);
     const [notificationsError, setNotificationsError] = useState('');
@@ -59,6 +61,10 @@ const Navbar = ({ onMenuClick }) => {
         setSuggestionsLoading(false);
         setSuggestionsError('');
     }, [location.pathname, location.search]);
+
+    useEffect(() => {
+        setNavAvatarError(false);
+    }, [user?.avatar_url]);
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -134,6 +140,17 @@ const Navbar = ({ onMenuClick }) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!userMenuRef.current) return;
+            if (!userMenuRef.current.contains(event.target)) {
+                setUserMenuOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
     const fetchUnreadCount = () => {
         if (!token) {
             setUnreadCount(0);
@@ -181,6 +198,10 @@ const Navbar = ({ onMenuClick }) => {
             fetchNotifications();
             fetchUnreadCount();
         }
+    };
+
+    const toggleUserMenu = () => {
+        setUserMenuOpen((prev) => !prev);
     };
 
     const buildNotificationMessage = (item) => {
@@ -416,19 +437,40 @@ const Navbar = ({ onMenuClick }) => {
                 >
                     {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
                 </button>
-                <Link to="/profile" className="topbar-user">
-                    {user?.avatar_url ? (
-                        <img src={user.avatar_url} alt={user.name} className="nav-avatar" />
-                    ) : (
-                        <div className="nav-avatar-placeholder">
-                            {userInitial}
+                <div className="topbar-user-menu" ref={userMenuRef}>
+                    <button
+                        type="button"
+                        className="topbar-user"
+                        onClick={toggleUserMenu}
+                        aria-label="Open profile menu"
+                    >
+                        {user?.avatar_url && !navAvatarError ? (
+                            <img
+                                src={user.avatar_url}
+                                alt={user.name}
+                                className="nav-avatar"
+                                onError={() => setNavAvatarError(true)}
+                            />
+                        ) : (
+                            <div className="nav-avatar-placeholder">
+                                {userInitial}
+                            </div>
+                        )}
+                    </button>
+                    {userMenuOpen && (
+                        <div className="user-menu-dropdown" role="menu">
+                            <Link to="/profile" className="user-menu-item" onClick={() => setUserMenuOpen(false)}>
+                                My Profile
+                            </Link>
+                            <Link to="/saved" className="user-menu-item" onClick={() => setUserMenuOpen(false)}>
+                                Saved Posts
+                            </Link>
+                            <button type="button" className="user-menu-item user-menu-item--danger" onClick={handleLogout}>
+                                Logout
+                            </button>
                         </div>
                     )}
-                    <span className="nav-username">{user?.name}</span>
-                </Link>
-                <Button variant="secondary" size="sm" onClick={handleLogout}>
-                    Logout
-                </Button>
+                </div>
             </div>
         </nav>
     );

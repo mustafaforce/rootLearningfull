@@ -420,12 +420,27 @@
   color: var(--muted-foreground);
 }
 
+.topbar-user-menu {
+  position: relative;
+}
+
 .topbar-user {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
   color: var(--foreground);
   font-weight: 600;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.15rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.topbar-user:hover {
+  border-color: var(--border);
+  background: var(--surface-muted);
 }
 
 .nav-avatar {
@@ -451,6 +466,50 @@
 .nav-username {
   font-size: 0.875rem;
   font-weight: 600;
+}
+
+.user-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.6rem);
+  min-width: 180px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  box-shadow: var(--shadow-lg);
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  z-index: 70;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.7rem;
+  color: var(--foreground);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.user-menu-item:hover {
+  background: var(--surface-muted);
+}
+
+.user-menu-item--danger {
+  color: var(--danger-500);
+}
+
+.user-menu-item--danger:hover {
+  color: var(--danger-600);
+  background: rgba(239, 68, 68, 0.12);
 }
 
 .theme-toggle {

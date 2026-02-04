@@ -125,8 +125,8 @@ func (s *Service) ToggleSave(ctx context.Context, postID, userID int) (bool, err
 	return true, nil
 }
 
-func (s *Service) GetSavedPosts(ctx context.Context, userID, limit, offset int) ([]Post, error) {
-	return s.repo.ListSaved(ctx, userID, limit, offset)
+func (s *Service) GetSavedPosts(ctx context.Context, userID, limit, offset int, query, category, sort string) ([]Post, error) {
+	return s.repo.ListSaved(ctx, userID, limit, offset, query, category, sort)
 }
 
 func (s *Service) AddAsset(ctx context.Context, userID, postID int, asset *PostAsset) (*PostAsset, error) {
