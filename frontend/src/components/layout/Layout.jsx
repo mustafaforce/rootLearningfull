@@ -73,9 +73,6 @@ const Layout = ({ children, sidebar, contentClassName = '' }) => {
                     <NavLink to="/posts/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
                         Create Race
                     </NavLink>
-                    <NavLink to="/profile" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
-                        My Profile
-                    </NavLink>
                 </nav>
                 {sidebar ? (
                     <div className="mobile-nav-sections">

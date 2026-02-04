@@ -24,7 +24,11 @@ const ProfilePage = () => {
         name: '',
         bio: '',
         avatar_url: '',
-        cover_url: ''
+        cover_url: '',
+        website_url: '',
+        twitter_url: '',
+        github_url: '',
+        linkedin_url: ''
     });
     const [avatarError, setAvatarError] = useState(false);
     const [coverError, setCoverError] = useState(false);
@@ -36,13 +40,6 @@ const ProfilePage = () => {
     const [racesHasMore, setRacesHasMore] = useState(false);
     const [racesLoadingMore, setRacesLoadingMore] = useState(false);
     const racesLoadRef = useRef(null);
-    const [savedPosts, setSavedPosts] = useState([]);
-    const [savedLoading, setSavedLoading] = useState(true);
-    const [savedError, setSavedError] = useState('');
-    const [savedOffset, setSavedOffset] = useState(0);
-    const [savedHasMore, setSavedHasMore] = useState(false);
-    const [savedLoadingMore, setSavedLoadingMore] = useState(false);
-    const savedLoadRef = useRef(null);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const { user: currentUser, setUser, token } = useUser();
@@ -105,6 +102,7 @@ const ProfilePage = () => {
         setCoverError(false);
     }, [formData.cover_url]);
 
+
     const fetchProfile = useCallback(async () => {
         try {
             const data = await api.get('/me', token);
@@ -113,7 +111,11 @@ const ProfilePage = () => {
                 name: data.name || '',
                 bio: data.bio || '',
                 avatar_url: data.avatar_url || '',
-                cover_url: data.cover_url || ''
+                cover_url: data.cover_url || '',
+                website_url: data.website_url || '',
+                twitter_url: data.twitter_url || '',
+                github_url: data.github_url || '',
+                linkedin_url: data.linkedin_url || ''
             });
         } catch (err) {
             setError(err.message);
@@ -130,7 +132,11 @@ const ProfilePage = () => {
                 name: '',
                 bio: '',
                 avatar_url: '',
-                cover_url: ''
+                cover_url: '',
+                website_url: '',
+                twitter_url: '',
+                github_url: '',
+                linkedin_url: ''
             });
             setError('');
             setLoading(false);
@@ -192,6 +198,18 @@ const ProfilePage = () => {
         }
         if (!isValidUrl(formData.cover_url)) {
             nextErrors.cover_url = 'Enter a valid URL';
+        }
+        if (!isValidUrl(formData.website_url)) {
+            nextErrors.website_url = 'Enter a valid URL';
+        }
+        if (!isValidUrl(formData.twitter_url)) {
+            nextErrors.twitter_url = 'Enter a valid URL';
+        }
+        if (!isValidUrl(formData.github_url)) {
+            nextErrors.github_url = 'Enter a valid URL';
+        }
+        if (!isValidUrl(formData.linkedin_url)) {
+            nextErrors.linkedin_url = 'Enter a valid URL';
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
@@ -302,6 +320,7 @@ const ProfilePage = () => {
         }
     };
 
+
     const mergeUnique = useCallback((current, next) => {
         const seen = new Set(current.map((post) => post.id));
         const merged = [...current];
@@ -346,45 +365,10 @@ const ProfilePage = () => {
         }
     }, [currentUser?.id, mergeUnique, pageSize, profile?.id, token]);
 
-    const fetchSaved = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
-        if (!token) return;
-
-        if (append) {
-            setSavedLoadingMore(true);
-        } else {
-            setSavedLoading(true);
-        }
-        setSavedError('');
-
-        try {
-            const data = await api.get(`/posts/saved?limit=${pageSize}&offset=${offsetValue}`, token);
-            const nextPosts = data || [];
-            if (append) {
-                setSavedPosts((prev) => mergeUnique(prev, nextPosts));
-            } else {
-                setSavedPosts(nextPosts);
-            }
-            setSavedOffset(offsetValue + nextPosts.length);
-            setSavedHasMore(nextPosts.length === pageSize);
-        } catch (err) {
-            setSavedError(err.message);
-        } finally {
-            if (append) {
-                setSavedLoadingMore(false);
-            } else {
-                setSavedLoading(false);
-            }
-        }
-    }, [mergeUnique, pageSize, token]);
-
     useEffect(() => {
         if (!profile) return;
         fetchRaces({ append: false, offsetValue: 0 });
     }, [fetchRaces, profile]);
-
-    useEffect(() => {
-        fetchSaved({ append: false, offsetValue: 0 });
-    }, [fetchSaved]);
 
     useEffect(() => {
         const node = racesLoadRef.current;
@@ -401,32 +385,12 @@ const ProfilePage = () => {
         return () => observer.disconnect();
     }, [fetchRaces, racesError, racesHasMore, racesLoading, racesLoadingMore, racesOffset]);
 
-    useEffect(() => {
-        const node = savedLoadRef.current;
-        const canLoadMore = savedHasMore && !savedLoading && !savedLoadingMore && !savedError;
-        if (!node || !canLoadMore) return;
-
-        const observer = new IntersectionObserver((entries) => {
-            if (entries[0]?.isIntersecting && savedHasMore && !savedLoading && !savedLoadingMore && !savedError) {
-                fetchSaved({ append: true, offsetValue: savedOffset });
-            }
-        }, { rootMargin: '200px' });
-
-        observer.observe(node);
-        return () => observer.disconnect();
-    }, [fetchSaved, savedError, savedHasMore, savedLoading, savedLoadingMore, savedOffset]);
-
     const handleToggleStar = async (postId) => {
         if (!token) {
             throw new Error('Please log in to star posts');
         }
         const result = await api.post(`/posts/${postId}/star`, {}, token);
         setRaces((prev) => prev.map((post) => (
-            post.id === postId
-                ? { ...post, star_count: result.star_count, starred: result.starred }
-                : post
-        )));
-        setSavedPosts((prev) => prev.map((post) => (
             post.id === postId
                 ? { ...post, star_count: result.star_count, starred: result.starred }
                 : post
@@ -444,22 +408,6 @@ const ProfilePage = () => {
                 ? { ...post, saved: result.saved }
                 : post
         )));
-        setSavedPosts((prev) => {
-            if (result.saved) {
-                const existing = prev.find((post) => post.id === postId);
-                if (existing) {
-                    return prev.map((post) => (
-                        post.id === postId ? { ...post, saved: true } : post
-                    ));
-                }
-                const race = races.find((post) => post.id === postId);
-                if (race) {
-                    return [{ ...race, saved: true }, ...prev];
-                }
-                return prev;
-            }
-            return prev.filter((post) => post.id !== postId);
-        });
         return result;
     };
 
@@ -472,6 +420,13 @@ const ProfilePage = () => {
         setFollowModalTab('following');
         setFollowModalOpen(true);
     };
+
+    const socialLinks = [
+        { label: 'Website', value: formData.website_url },
+        { label: 'Twitter', value: formData.twitter_url },
+        { label: 'GitHub', value: formData.github_url },
+        { label: 'LinkedIn', value: formData.linkedin_url }
+    ].filter((link) => link.value);
 
     if (loading && !profile) {
         return (
@@ -554,12 +509,17 @@ const ProfilePage = () => {
                                     <p>{formData.bio || 'Add a short bio to tell people about your learning journey.'}</p>
                                 </div>
                                 <div className="profile-links">
-                                    <div className="profile-links-header">
-                                        <h4>Links</h4>
-                                        <Button type="button" variant="ghost" size="sm" disabled>
-                                            Add link
-                                        </Button>
-                                    </div>
+                                <div className="profile-links-header">
+                                    <h4>Links</h4>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        onClick={() => { setEditOpen(true); setError(''); setSuccess(''); }}
+                                    >
+                                        Add link
+                                    </Button>
+                                </div>
                                     {profile?.links?.length ? (
                                         <div className="profile-links-grid">
                                             {profile.links.map((link) => (
@@ -571,6 +531,24 @@ const ProfilePage = () => {
                                     ) : (
                                         <div className="empty-state">
                                             <p className="empty-state-text">No links added yet.</p>
+                                        </div>
+                                    )}
+                                </div>
+                                <div className="profile-social">
+                                    <div className="profile-links-header">
+                                        <h4>Social</h4>
+                                    </div>
+                                    {socialLinks.length ? (
+                                        <div className="profile-links-grid">
+                                            {socialLinks.map((link) => (
+                                                <a key={link.label} href={link.value} target="_blank" rel="noopener noreferrer" className="profile-link-pill">
+                                                    <span>{link.label}</span>
+                                                </a>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <div className="empty-state">
+                                            <p className="empty-state-text">No social links yet.</p>
                                         </div>
                                     )}
                                 </div>
@@ -606,34 +584,6 @@ const ProfilePage = () => {
                             </div>
                         </div>
 
-                        <div className="card card--wide profile-section-card">
-                            <div className="profile-shared">
-                                <div className="profile-links-header">
-                                    <h4>Saved Races</h4>
-                                </div>
-                                {savedLoading ? (
-                                    <p className="feed-muted">Loading saved races...</p>
-                                ) : savedError ? (
-                                    <p className="feed-muted">{savedError}</p>
-                                ) : savedPosts.length === 0 ? (
-                                    <div className="empty-state">
-                                        <p className="empty-state-text">No saved races yet.</p>
-                                    </div>
-                                ) : (
-                                    <div className="profile-races-grid">
-                                        {savedPosts.map((race) => (
-                                            <PostCard key={race.id} post={race} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
-                                        ))}
-                                    </div>
-                                )}
-                                {(savedLoadingMore || savedHasMore) && (
-                                    <div className="feed-load-more">
-                                        {savedLoadingMore ? 'Loading more saved races...' : 'Scroll for more'}
-                                    </div>
-                                )}
-                                <div ref={savedLoadRef} className="feed-load-sentinel" aria-hidden="true"></div>
-                            </div>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -758,6 +708,52 @@ const ProfilePage = () => {
                                     ) : (
                                         <div className="input-hint">No links added yet.</div>
                                     )}
+                                </div>
+                            </div>
+
+                            <div className="form-group">
+                                <label className="label">Social</label>
+                                <div className="profile-social-grid">
+                                    <div className="profile-social-field">
+                                        <label className="label">Website</label>
+                                        <Input
+                                            name="website_url"
+                                            placeholder="https://your-site.com"
+                                            value={formData.website_url}
+                                            onChange={handleChange}
+                                            error={errors.website_url}
+                                        />
+                                    </div>
+                                    <div className="profile-social-field">
+                                        <label className="label">Twitter</label>
+                                        <Input
+                                            name="twitter_url"
+                                            placeholder="https://twitter.com/username"
+                                            value={formData.twitter_url}
+                                            onChange={handleChange}
+                                            error={errors.twitter_url}
+                                        />
+                                    </div>
+                                    <div className="profile-social-field">
+                                        <label className="label">GitHub</label>
+                                        <Input
+                                            name="github_url"
+                                            placeholder="https://github.com/username"
+                                            value={formData.github_url}
+                                            onChange={handleChange}
+                                            error={errors.github_url}
+                                        />
+                                    </div>
+                                    <div className="profile-social-field">
+                                        <label className="label">LinkedIn</label>
+                                        <Input
+                                            name="linkedin_url"
+                                            placeholder="https://linkedin.com/in/username"
+                                            value={formData.linkedin_url}
+                                            onChange={handleChange}
+                                            error={errors.linkedin_url}
+                                        />
+                                    </div>
                                 </div>
                             </div>
 

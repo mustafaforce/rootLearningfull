@@ -9,6 +9,10 @@ type UserProfile struct {
 	AvatarURL      *string      `json:"avatar_url"`
 	CoverURL       *string      `json:"cover_url"`
 	Bio            *string      `json:"bio"`
+	WebsiteURL     *string      `json:"website_url"`
+	TwitterURL     *string      `json:"twitter_url"`
+	GithubURL      *string      `json:"github_url"`
+	LinkedinURL    *string      `json:"linkedin_url"`
 	Links          []UserLink   `json:"links"`
 	FollowersCount int          `json:"followers_count"`
 	FollowingCount int          `json:"following_count"`
@@ -18,10 +22,14 @@ type UserProfile struct {
 }
 
 type UpdateProfileRequest struct {
-	Name      string  `json:"name"`
-	AvatarURL *string `json:"avatar_url"`
-	CoverURL  *string `json:"cover_url"`
-	Bio       *string `json:"bio"`
+	Name        string  `json:"name"`
+	AvatarURL   *string `json:"avatar_url"`
+	CoverURL    *string `json:"cover_url"`
+	Bio         *string `json:"bio"`
+	WebsiteURL  *string `json:"website_url"`
+	TwitterURL  *string `json:"twitter_url"`
+	GithubURL   *string `json:"github_url"`
+	LinkedinURL *string `json:"linkedin_url"`
 }
 
 type SharedRace struct {
