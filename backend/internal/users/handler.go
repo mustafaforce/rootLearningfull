@@ -1,6 +1,7 @@
 package users
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -9,10 +10,15 @@ import (
 
 type Handler struct {
 	service *Service
+	notifier NotificationSender
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+type NotificationSender interface {
+	NotifyFollow(ctx context.Context, actorID, recipientID int) error
+}
+
+func NewHandler(service *Service, notifier NotificationSender) *Handler {
+	return &Handler{service: service, notifier: notifier}
 }
 
 func (h *Handler) GetMe(c *gin.Context) {
@@ -99,6 +105,9 @@ func (h *Handler) FollowUser(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to follow user"})
 		return
+	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyFollow(c.Request.Context(), followerID, followingID)
 	}
 	c.JSON(http.StatusOK, gin.H{"message": "Followed"})
 }

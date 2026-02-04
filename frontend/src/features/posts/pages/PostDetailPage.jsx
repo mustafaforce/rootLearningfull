@@ -25,6 +25,7 @@ const PostDetailPage = () => {
     const [isStarring, setIsStarring] = useState(false);
     const [isCelebrating, setIsCelebrating] = useState(false);
     const [isSaving, setIsSaving] = useState(false);
+    const [coverError, setCoverError] = useState(false);
     const celebrationTimer = useRef(null);
     const { notify } = useToast();
 
@@ -70,6 +71,10 @@ const PostDetailPage = () => {
             }
         };
     }, []);
+
+    useEffect(() => {
+        setCoverError(false);
+    }, [post?.cover_url]);
 
     const triggerCelebration = () => {
         if (celebrationTimer.current) {
@@ -266,7 +271,18 @@ const PostDetailPage = () => {
                     <div className={`post-detail-hero animate-fade-in ${post.cover_url ? '' : 'no-cover'}`}>
                         {post.cover_url && (
                             <div className="post-detail-cover-card">
-                                <img src={post.cover_url} alt={post.title} className="post-detail-cover" />
+                                {!coverError ? (
+                                    <img
+                                        src={post.cover_url}
+                                        alt={post.title}
+                                        className="post-detail-cover"
+                                        onError={() => setCoverError(true)}
+                                    />
+                                ) : (
+                                    <div className="post-detail-cover-placeholder">
+                                        {post.title?.charAt(0)?.toUpperCase() || 'R'}
+                                    </div>
+                                )}
                             </div>
                         )}
                         <div className="post-detail-content">

@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Moon, Search, Sun } from 'lucide-react';
+import { Bell, Menu, Moon, Search, Sun } from 'lucide-react';
 import Button from '../ui/Button';
 import { api } from '../../lib/api';
 import { useUser } from '../../lib/UserContext';
@@ -37,6 +37,12 @@ const Navbar = ({ onMenuClick }) => {
     const [suggestionsError, setSuggestionsError] = useState('');
     const searchRef = useRef(null);
     const requestIdRef = useRef(0);
+    const notificationsRef = useRef(null);
+    const [notificationsOpen, setNotificationsOpen] = useState(false);
+    const [notifications, setNotifications] = useState([]);
+    const [notificationsLoading, setNotificationsLoading] = useState(false);
+    const [notificationsError, setNotificationsError] = useState('');
+    const [unreadCount, setUnreadCount] = useState(0);
 
     useEffect(() => {
         if (location.pathname === '/search') {
@@ -105,6 +111,125 @@ const Navbar = ({ onMenuClick }) => {
         document.addEventListener('mousedown', handleClickOutside);
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
+
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (!notificationsRef.current) return;
+            if (!notificationsRef.current.contains(event.target)) {
+                setNotificationsOpen(false);
+            }
+        };
+        document.addEventListener('mousedown', handleClickOutside);
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, []);
+
+    const fetchUnreadCount = () => {
+        if (!token) {
+            setUnreadCount(0);
+            return;
+        }
+        api.get('/notifications/unread-count', token)
+            .then((data) => {
+                setUnreadCount(typeof data?.count === 'number' ? data.count : 0);
+            })
+            .catch(() => {
+                setUnreadCount(0);
+            });
+    };
+
+    const fetchNotifications = () => {
+        if (!token) {
+            setNotifications([]);
+            setNotificationsLoading(false);
+            setNotificationsError('');
+            return;
+        }
+        setNotificationsLoading(true);
+        setNotificationsError('');
+        api.get('/notifications?limit=20&offset=0', token)
+            .then((data) => {
+                setNotifications(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                setNotificationsError(err.message);
+                setNotifications([]);
+            })
+            .finally(() => {
+                setNotificationsLoading(false);
+            });
+    };
+
+    useEffect(() => {
+        fetchUnreadCount();
+    }, [token]);
+
+    const toggleNotifications = () => {
+        const nextOpen = !notificationsOpen;
+        setNotificationsOpen(nextOpen);
+        if (nextOpen) {
+            fetchNotifications();
+            fetchUnreadCount();
+        }
+    };
+
+    const buildNotificationMessage = (item) => {
+        switch (item.type) {
+            case 'followed':
+                return `${item.actor_name} followed you`;
+            case 'post_starred':
+                return `${item.actor_name} starred your race`;
+            case 'commented':
+                return `${item.actor_name} commented on ${item.post_title || 'your race'}`;
+            default:
+                return 'New activity';
+        }
+    };
+
+    const buildNotificationLink = (item) => {
+        if (item.type === 'followed' && item.actor_id) {
+            return `/users/${item.actor_id}`;
+        }
+        if (item.post_id) {
+            if (item.episode_id) {
+                return `/posts/${item.post_id}/episodes/${item.episode_id}`;
+            }
+            return `/posts/${item.post_id}`;
+        }
+        return '/profile';
+    };
+
+    const markNotificationRead = async (notificationId) => {
+        if (!token || !notificationId) return;
+        try {
+            await api.patch(`/notifications/${notificationId}/read`, {}, token);
+            setNotifications((prev) => prev.map((item) => (
+                item.id === notificationId ? { ...item, read_at: item.read_at || new Date().toISOString() } : item
+            )));
+            setUnreadCount((prev) => Math.max(prev - 1, 0));
+        } catch {
+            // Ignore failed read updates.
+        }
+    };
+
+    const markAllRead = async () => {
+        if (!token) return;
+        try {
+            await api.post('/notifications/read-all', {}, token);
+            setNotifications((prev) => prev.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
+            setUnreadCount(0);
+        } catch {
+            // Ignore failed read updates.
+        }
+    };
+
+    const handleNotificationClick = async (item) => {
+        if (!item) return;
+        if (!item.read_at) {
+            await markNotificationRead(item.id);
+        }
+        setNotificationsOpen(false);
+        navigate(buildNotificationLink(item));
+    };
 
     const handleSearchSubmit = (event) => {
         event.preventDefault();
@@ -188,6 +313,61 @@ const Navbar = ({ onMenuClick }) => {
                 )}
             </form>
             <div className="topbar-actions">
+                <div className="topbar-notifications" ref={notificationsRef}>
+                    <button
+                        type="button"
+                        className="notifications-toggle"
+                        onClick={toggleNotifications}
+                        aria-label="Open notifications"
+                    >
+                        <Bell size={16} />
+                        {unreadCount > 0 && (
+                            <span className="notification-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                        )}
+                    </button>
+                    {notificationsOpen && (
+                        <div className="notifications-dropdown" role="menu">
+                            <div className="notifications-header">
+                                <span>Notifications</span>
+                                {unreadCount > 0 && (
+                                    <button type="button" className="notifications-mark" onClick={markAllRead}>
+                                        Mark all read
+                                    </button>
+                                )}
+                            </div>
+                            {notificationsLoading ? (
+                                <div className="notifications-status">Loading notifications...</div>
+                            ) : notificationsError ? (
+                                <div className="notifications-status is-error">{notificationsError}</div>
+                            ) : notifications.length === 0 ? (
+                                <div className="notifications-status">No notifications yet.</div>
+                            ) : (
+                                <div className="notifications-list">
+                                    {notifications.map((item) => (
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            className={`notification-item ${item.read_at ? '' : 'is-unread'}`}
+                                            onClick={() => handleNotificationClick(item)}
+                                        >
+                                            {item.actor_avatar_url ? (
+                                                <img src={item.actor_avatar_url} alt={item.actor_name} />
+                                            ) : (
+                                                <div className="notification-avatar-placeholder">
+                                                    {item.actor_name?.charAt(0)?.toUpperCase() || '?'}
+                                                </div>
+                                            )}
+                                            <div className="notification-body">
+                                                <p>{buildNotificationMessage(item)}</p>
+                                                <span>{new Date(item.created_at).toLocaleString()}</span>
+                                            </div>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
                 <button
                     type="button"
                     className="theme-toggle"

@@ -11,6 +11,7 @@ import (
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
 	"root-learning-backend/internal/middleware"
+	"root-learning-backend/internal/notifications"
 	"root-learning-backend/internal/posts"
 	"root-learning-backend/internal/progress"
 	"root-learning-backend/internal/uploads"
@@ -46,13 +47,16 @@ func main() {
 
 	userRepo := users.NewRepository()
 	userService := users.NewService(userRepo)
-	userHandler := users.NewHandler(userService)
+	notificationRepo := notifications.NewRepository()
+	notificationService := notifications.NewService(notificationRepo)
+	notificationHandler := notifications.NewHandler(notificationService)
+	userHandler := users.NewHandler(userService, notificationService)
 
 	postRepo := posts.NewRepository()
 	postService := posts.NewService(postRepo)
 	uploadService := uploads.NewService()
 	uploadHandler := uploads.NewHandler(uploadService)
-	postHandler := posts.NewHandler(postService, uploadService)
+	postHandler := posts.NewHandler(postService, uploadService, notificationService)
 	if uploadService.MaxBytes > 0 {
 		r.MaxMultipartMemory = uploadService.MaxBytes
 	}
@@ -67,7 +71,7 @@ func main() {
 
 	commentRepo := comments.NewRepository()
 	commentService := comments.NewService(commentRepo)
-	commentHandler := comments.NewHandler(commentService)
+	commentHandler := comments.NewHandler(commentService, notificationService)
 
 	if err := os.MkdirAll(uploadService.BaseDir, 0o755); err != nil {
 		log.Fatalf("Failed to create upload directory: %v", err)
@@ -93,6 +97,16 @@ func main() {
 			userGroup.PATCH("", userHandler.UpdateMe)
 			userGroup.POST("/links", userHandler.CreateLink)
 			userGroup.DELETE("/links/:linkId", userHandler.DeleteLink)
+		}
+
+		// Notifications
+		notificationsGroup := api.Group("/notifications")
+		notificationsGroup.Use(middleware.AuthMiddleware())
+		{
+			notificationsGroup.GET("", notificationHandler.List)
+			notificationsGroup.GET("/unread-count", notificationHandler.UnreadCount)
+			notificationsGroup.PATCH("/:id/read", notificationHandler.MarkRead)
+			notificationsGroup.POST("/read-all", notificationHandler.MarkAllRead)
 		}
 
 		// Public user profile (authenticated)
