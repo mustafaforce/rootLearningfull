@@ -15,6 +15,7 @@ const CreatePostPage = () => {
     const [errors, setErrors] = useState({});
     const [formError, setFormError] = useState('');
     const [attachments, setAttachments] = useState([]);
+    const [pendingCoverFile, setPendingCoverFile] = useState(null);
     const [formData, setFormData] = useState({
         title: '',
         description: '',
@@ -71,30 +72,23 @@ const CreatePostPage = () => {
         } else if (!isValidUrl(formData.source_url)) {
             nextErrors.source_url = 'Enter a valid URL';
         }
-        if (!isValidUrl(formData.cover_url)) {
+        if (!pendingCoverFile && !isValidUrl(formData.cover_url)) {
             nextErrors.cover_url = 'Enter a valid URL';
         }
         setErrors(nextErrors);
         return Object.keys(nextErrors).length === 0;
     };
 
-    const handleCoverUpload = async (file) => {
+    const handleCoverSelect = (file) => {
         if (!file) return;
-        setUploadingCover(true);
-        try {
-            const response = await api.upload('/uploads?kind=image', file, token);
-            setFormData((prev) => ({ ...prev, cover_url: response.url || '' }));
-            notify('Cover uploaded.', { type: 'success' });
-        } catch (err) {
-            notify(err.message, { type: 'error' });
-        } finally {
-            setUploadingCover(false);
-        }
+        setPendingCoverFile(file);
     };
 
     const handleAttachmentsChange = (e) => {
         const files = Array.from(e.target.files || []);
-        setAttachments(files);
+        if (!files.length) return;
+        setAttachments((prev) => [...prev, ...files]);
+        e.target.value = '';
     };
 
     const uploadAttachments = async (postId) => {
@@ -109,6 +103,14 @@ const CreatePostPage = () => {
         }
     };
 
+    const handleRemovePendingCover = () => {
+        setPendingCoverFile(null);
+    };
+
+    const handleRemoveAttachment = (index) => {
+        setAttachments((prev) => prev.filter((_, idx) => idx !== index));
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
@@ -119,8 +121,18 @@ const CreatePostPage = () => {
         }
 
         try {
+            let coverUrl = formData.cover_url;
+            if (pendingCoverFile) {
+                setUploadingCover(true);
+                const response = await api.upload('/uploads?kind=image', pendingCoverFile, token);
+                coverUrl = response.url || '';
+                setPendingCoverFile(null);
+                setUploadingCover(false);
+            }
+
             const response = await api.post('/posts', {
                 ...formData,
+                cover_url: coverUrl,
                 episode_count: formData.episode_count === '' ? 0 : Number(formData.episode_count)
             }, token);
             let attachmentError = null;
@@ -131,6 +143,7 @@ const CreatePostPage = () => {
             }
             sessionStorage.removeItem('home_state_v1');
             localStorage.removeItem('home_seen_posts_v1');
+            setAttachments([]);
             notify('Race created!', { type: 'success' });
             if (attachmentError) {
                 notify('Race created, but some files failed to upload.', { type: 'error' });
@@ -141,6 +154,8 @@ const CreatePostPage = () => {
             notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
+            setUploadingCover(false);
+            setUploadingAssets(false);
         }
     };
 
@@ -277,12 +292,26 @@ const CreatePostPage = () => {
                                             type="file"
                                             accept="image/*"
                                             className="input-file"
-                                            onChange={(e) => handleCoverUpload(e.target.files?.[0])}
-                                            disabled={uploadingCover}
+                                            onChange={(e) => {
+                                                handleCoverSelect(e.target.files?.[0]);
+                                                e.target.value = '';
+                                            }}
+                                            disabled={uploadingCover || loading}
                                         />
                                         <div className="input-hint">
-                                            {uploadingCover ? 'Uploading cover...' : 'Upload a cover image (jpg, png, webp, gif).'}
+                                            {pendingCoverFile ? 'Cover image will upload when you create the race.' : 'Upload a cover image (jpg, png, webp, gif).'}
                                         </div>
+                                        {pendingCoverFile && (
+                                            <div className="asset-row asset-row--pending">
+                                                <div>
+                                                    <div className="asset-name">{pendingCoverFile.name}</div>
+                                                    <div className="asset-meta">Ready to upload</div>
+                                                </div>
+                                                <button type="button" className="asset-remove" onClick={handleRemovePendingCover}>
+                                                    Remove
+                                                </button>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             </div>
@@ -299,16 +328,32 @@ const CreatePostPage = () => {
                                         accept="image/*,.pdf,.ppt,.pptx,.xls,.xlsx"
                                         className="input-file"
                                         onChange={handleAttachmentsChange}
+                                        disabled={loading || uploadingAssets}
                                     />
                                     <div className="input-hint">
                                         {attachments.length ? `${attachments.length} file(s) ready to upload.` : 'No files selected.'}
                                     </div>
+                                    {attachments.length > 0 && (
+                                        <div className="asset-list">
+                                            {attachments.map((file, index) => (
+                                                <div key={`${file.name}-${index}`} className="asset-row asset-row--pending">
+                                                    <div>
+                                                        <div className="asset-name">{file.name}</div>
+                                                        <div className="asset-meta">Ready to upload</div>
+                                                    </div>
+                                                    <button type="button" className="asset-remove" onClick={() => handleRemoveAttachment(index)}>
+                                                        Remove
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
 
                             <div className="create-actions">
-                                <Button type="submit" disabled={loading || uploadingAssets || !isValid}>
-                                    {loading || uploadingAssets ? 'Creating...' : 'Create Race'}
+                                <Button type="submit" disabled={loading || uploadingAssets || uploadingCover || !isValid}>
+                                    {loading || uploadingAssets || uploadingCover ? 'Creating...' : 'Create Race'}
                                 </Button>
                                 <Button
                                     type="button"

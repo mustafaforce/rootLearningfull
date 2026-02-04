@@ -11,6 +11,7 @@ type Service struct {
 
 var ErrPostNotFound = errors.New("post not found")
 var ErrUnauthorized = errors.New("unauthorized")
+var ErrAssetNotFound = errors.New("asset not found")
 
 func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
@@ -163,4 +164,31 @@ func (s *Service) ListAssets(ctx context.Context, postID int) ([]PostAsset, erro
 		return nil, ErrPostNotFound
 	}
 	return s.repo.ListAssets(ctx, postID)
+}
+
+func (s *Service) RemoveAsset(ctx context.Context, userID, postID, assetID int) error {
+	exists, err := s.repo.PostExists(ctx, postID)
+	if err != nil {
+		return err
+	}
+	if !exists {
+		return ErrPostNotFound
+	}
+
+	isOwner, err := s.repo.IsOwner(ctx, postID, userID)
+	if err != nil {
+		return err
+	}
+	if !isOwner {
+		return ErrUnauthorized
+	}
+
+	removed, err := s.repo.DeleteAsset(ctx, postID, userID, assetID)
+	if err != nil {
+		return err
+	}
+	if !removed {
+		return ErrAssetNotFound
+	}
+	return nil
 }

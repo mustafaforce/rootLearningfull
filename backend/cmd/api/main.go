@@ -127,6 +127,7 @@ func main() {
 			postsGroup.POST("/:id/star", middleware.AuthMiddleware(), postHandler.ToggleStar)
 			postsGroup.POST("/:id/save", middleware.AuthMiddleware(), postHandler.ToggleSave)
 			postsGroup.POST("/:id/assets", middleware.AuthMiddleware(), postHandler.UploadAsset)
+			postsGroup.DELETE("/:id/assets/:assetId", middleware.AuthMiddleware(), postHandler.DeleteAsset)
 
 			// Episodes nested under posts
 			episodesGroup := postsGroup.Group("/:id/episodes")

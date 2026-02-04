@@ -531,6 +531,46 @@
   font-size: 0.85rem;
 }
 
+.asset-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.asset-row--pending {
+  border-style: dashed;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.asset-link--full {
+  flex: 1;
+  text-decoration: none;
+}
+
+.asset-remove {
+  border: none;
+  background: transparent;
+  color: var(--danger-500);
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.asset-remove:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.asset-remove:hover:not(:disabled) {
+  color: var(--danger-600);
+}
+
 .post-episode-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
