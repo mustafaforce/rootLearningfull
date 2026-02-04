@@ -1,6 +1,7 @@
 package comments
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -9,10 +10,15 @@ import (
 
 type Handler struct {
 	service *Service
+	notifier NotificationSender
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+type NotificationSender interface {
+	NotifyComment(ctx context.Context, actorID, postID, episodeID, commentID int, parentCommentID *int) error
+}
+
+func NewHandler(service *Service, notifier NotificationSender) *Handler {
+	return &Handler{service: service, notifier: notifier}
 }
 
 func (h *Handler) List(c *gin.Context) {
@@ -58,6 +64,9 @@ func (h *Handler) Create(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
 	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyComment(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.ParentCommentID)
+	}
 
 	c.JSON(http.StatusCreated, comment)
 }
@@ -81,6 +90,9 @@ func (h *Handler) CreateReply(c *gin.Context) {
 	if err := h.service.CreateComment(c.Request.Context(), comment); err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
 		return
+	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyComment(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.ParentCommentID)
 	}
 
 	c.JSON(http.StatusCreated, comment)

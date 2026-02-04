@@ -1,6 +1,7 @@
 package posts
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net/http"
@@ -16,10 +17,15 @@ import (
 type Handler struct {
 	service       *Service
 	uploadService *uploads.Service
+	notifier      NotificationSender
 }
 
-func NewHandler(service *Service, uploadService *uploads.Service) *Handler {
-	return &Handler{service: service, uploadService: uploadService}
+type NotificationSender interface {
+	NotifyPostStar(ctx context.Context, actorID, postID int) error
+}
+
+func NewHandler(service *Service, uploadService *uploads.Service, notifier NotificationSender) *Handler {
+	return &Handler{service: service, uploadService: uploadService, notifier: notifier}
 }
 
 func (h *Handler) Create(c *gin.Context) {
@@ -131,6 +137,10 @@ func (h *Handler) ToggleStar(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update star"})
 		return
+	}
+
+	if starred && h.notifier != nil {
+		_ = h.notifier.NotifyPostStar(c.Request.Context(), userID, postID)
 	}
 
 	c.JSON(http.StatusOK, gin.H{"starred": starred, "star_count": starCount})
