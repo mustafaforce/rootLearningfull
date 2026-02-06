@@ -18,6 +18,20 @@ const AppSidebar = ({ children, className = '' }) => {
                     Share Something
                 </NavLink>
             </nav>
+            <div className="sidebar-section">
+                <div className="sidebar-section-title">Code</div>
+                <div className="sidebar-nav">
+                    <NavLink to="/code/before-zero" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+                        Before Zero
+                    </NavLink>
+                    <NavLink to="/code/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+                        Create Code
+                    </NavLink>
+                    <NavLink to="/code/questions" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+                        Q&A
+                    </NavLink>
+                </div>
+            </div>
             {children ? (
                 <div className="sidebar-sections">
                     {children}

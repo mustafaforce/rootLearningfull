@@ -11,6 +11,12 @@ import SavedPostsPage from './features/posts/pages/SavedPostsPage';
 import BlogsPage from './features/blogs/pages/BlogsPage';
 import BlogDetailPage from './features/blogs/pages/BlogDetailPage';
 import EditBlogPage from './features/blogs/pages/EditBlogPage';
+import BeforeZeroPage from './features/code/pages/BeforeZeroPage';
+import CodeListPage from './features/code/pages/CodeListPage';
+import CodeDetailPage from './features/code/pages/CodeDetailPage';
+import CodeCreatePage from './features/code/pages/CodeCreatePage';
+import CodeQuestionsPage from './features/code/pages/CodeQuestionsPage';
+import CodeQuestionDetailPage from './features/code/pages/CodeQuestionDetailPage';
 import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
@@ -72,94 +78,150 @@ function App() {
                 </ProtectedRoute>
               }
             />
-          <Route
-            path="/posts/new"
-            element={
-              <ProtectedRoute>
-                <CreatePostPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blogs"
-            element={
-              <ProtectedRoute>
-                <BlogsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blogs/new"
-            element={
-              <ProtectedRoute>
-                <CreatePostPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blogs/:id"
-            element={
-              <ProtectedRoute>
-                <BlogDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/blogs/:id/edit"
-            element={
-              <ProtectedRoute>
-                <EditBlogPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/posts/:id"
-            element={
-              <ProtectedRoute>
-                <PostDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/posts/:id/edit"
-            element={
-              <ProtectedRoute>
-                <EditPostPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/posts/:postId/episodes/:episodeId"
-            element={
-              <ProtectedRoute>
-                <EpisodeDetailPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/saved"
-            element={
-              <ProtectedRoute>
-                <SavedPostsPage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/profile"
-            element={
-              <ProtectedRoute>
-                <ProfilePage />
-              </ProtectedRoute>
-            }
-          />
-          <Route
-            path="/users/:id"
-            element={
-              <ProtectedRoute>
-                <UserProfilePage />
-              </ProtectedRoute>
-            }
-          />
+            <Route
+              path="/posts/new"
+              element={
+                <ProtectedRoute>
+                  <CreatePostPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blogs"
+              element={
+                <ProtectedRoute>
+                  <BlogsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blogs/new"
+              element={
+                <ProtectedRoute>
+                  <CreatePostPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blogs/:id"
+              element={
+                <ProtectedRoute>
+                  <BlogDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/blogs/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditBlogPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code"
+              element={
+                <ProtectedRoute>
+                  <BeforeZeroPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/before-zero"
+              element={
+                <ProtectedRoute>
+                  <BeforeZeroPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/new"
+              element={
+                <ProtectedRoute>
+                  <CodeCreatePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/:type"
+              element={
+                <ProtectedRoute>
+                  <CodeListPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/entries/:id"
+              element={
+                <ProtectedRoute>
+                  <CodeDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/questions"
+              element={
+                <ProtectedRoute>
+                  <CodeQuestionsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/questions/:id"
+              element={
+                <ProtectedRoute>
+                  <CodeQuestionDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/posts/:id"
+              element={
+                <ProtectedRoute>
+                  <PostDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/posts/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditPostPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/posts/:postId/episodes/:episodeId"
+              element={
+                <ProtectedRoute>
+                  <EpisodeDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/saved"
+              element={
+                <ProtectedRoute>
+                  <SavedPostsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <ProfilePage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/users/:id"
+              element={
+                <ProtectedRoute>
+                  <UserProfilePage />
+                </ProtectedRoute>
+              }
+            />
           </Routes>
         </ErrorBoundary>
       </ToastProvider>

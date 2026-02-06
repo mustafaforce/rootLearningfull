@@ -8,6 +8,7 @@ import (
 
 	"root-learning-backend/internal/auth"
 	"root-learning-backend/internal/blogs"
+	"root-learning-backend/internal/code"
 	"root-learning-backend/internal/comments"
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
@@ -65,6 +66,10 @@ func main() {
 	blogRepo := blogs.NewRepository()
 	blogService := blogs.NewService(blogRepo)
 	blogHandler := blogs.NewHandler(blogService)
+
+	codeRepo := code.NewRepository()
+	codeService := code.NewService(codeRepo)
+	codeHandler := code.NewHandler(codeService)
 
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
@@ -163,6 +168,30 @@ func main() {
 			blogsGroup.POST("", middleware.AuthMiddleware(), blogHandler.Create)
 			blogsGroup.PUT("/:id", middleware.AuthMiddleware(), blogHandler.Update)
 			blogsGroup.DELETE("/:id", middleware.AuthMiddleware(), blogHandler.Delete)
+		}
+
+		// Code routes
+		codeGroup := api.Group("/code")
+		codeGroup.Use(middleware.AuthMiddleware())
+		{
+			entriesGroup := codeGroup.Group("/entries")
+			{
+				entriesGroup.GET("", codeHandler.ListEntries)
+				entriesGroup.POST("", codeHandler.CreateEntry)
+				entriesGroup.GET("/:id", codeHandler.GetEntry)
+				entriesGroup.PUT("/:id", codeHandler.UpdateEntry)
+				entriesGroup.DELETE("/:id", codeHandler.DeleteEntry)
+			}
+
+			questionsGroup := codeGroup.Group("/questions")
+			{
+				questionsGroup.GET("", codeHandler.ListQuestions)
+				questionsGroup.POST("", codeHandler.CreateQuestion)
+				questionsGroup.GET("/:id", codeHandler.GetQuestion)
+				questionsGroup.PUT("/:id", codeHandler.UpdateQuestion)
+				questionsGroup.DELETE("/:id", codeHandler.DeleteQuestion)
+				questionsGroup.POST("/:id/answers", codeHandler.CreateAnswer)
+			}
 		}
 
 		// Comment specific routes
