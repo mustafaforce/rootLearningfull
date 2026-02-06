@@ -8,6 +8,9 @@ import CreatePostPage from './features/posts/pages/CreatePostPage';
 import PostDetailPage from './features/posts/pages/PostDetailPage';
 import EditPostPage from './features/posts/pages/EditPostPage';
 import SavedPostsPage from './features/posts/pages/SavedPostsPage';
+import BlogsPage from './features/blogs/pages/BlogsPage';
+import BlogDetailPage from './features/blogs/pages/BlogDetailPage';
+import EditBlogPage from './features/blogs/pages/EditBlogPage';
 import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
@@ -69,14 +72,46 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/posts/new"
-              element={
-                <ProtectedRoute>
-                  <CreatePostPage />
-                </ProtectedRoute>
-              }
-            />
+          <Route
+            path="/posts/new"
+            element={
+              <ProtectedRoute>
+                <CreatePostPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/blogs"
+            element={
+              <ProtectedRoute>
+                <BlogsPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/blogs/new"
+            element={
+              <ProtectedRoute>
+                <CreatePostPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/blogs/:id"
+            element={
+              <ProtectedRoute>
+                <BlogDetailPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/blogs/:id/edit"
+            element={
+              <ProtectedRoute>
+                <EditBlogPage />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="/posts/:id"
             element={

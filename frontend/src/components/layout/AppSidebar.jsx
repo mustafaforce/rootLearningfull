@@ -11,8 +11,11 @@ const AppSidebar = ({ children, className = '' }) => {
                 <NavLink to="/" end className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
                     Explore
                 </NavLink>
+                <NavLink to="/blogs" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+                    Blog
+                </NavLink>
                 <NavLink to="/posts/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-                    Create Race
+                    Share Something
                 </NavLink>
             </nav>
             {children ? (

@@ -1,0 +1,140 @@
+package blogs
+
+import (
+	"errors"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"root-learning-backend/internal/middleware"
+
+	"github.com/gin-gonic/gin"
+)
+
+type Handler struct {
+	service *Service
+}
+
+func NewHandler(service *Service) *Handler {
+	return &Handler{service: service}
+}
+
+func (h *Handler) Create(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	var req CreateBlogRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	blog, err := h.service.CreateBlog(c.Request.Context(), userID, req)
+	if err != nil {
+		if errors.Is(err, ErrInvalidInput) {
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create blog"})
+		return
+	}
+
+	c.JSON(http.StatusCreated, blog)
+}
+
+func (h *Handler) List(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	query := strings.TrimSpace(c.Query("q"))
+	ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
+
+	_, _ = middleware.OptionalUserID(c)
+
+	blogs, err := h.service.GetBlogs(c.Request.Context(), limit, offset, query, ownerID)
+	if err != nil {
+		log.Printf("blogs list error: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch blogs"})
+		return
+	}
+
+	c.JSON(http.StatusOK, blogs)
+}
+
+func (h *Handler) GetByID(c *gin.Context) {
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid blog ID"})
+		return
+	}
+
+	_, _ = middleware.OptionalUserID(c)
+
+	blog, err := h.service.GetBlogDetail(c.Request.Context(), id)
+	if err != nil {
+		if err == ErrBlogNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Blog not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch blog"})
+		return
+	}
+
+	c.JSON(http.StatusOK, blog)
+}
+
+func (h *Handler) Update(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid blog ID"})
+		return
+	}
+
+	var req UpdateBlogRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	blog, err := h.service.UpdateBlog(c.Request.Context(), userID, id, req)
+	if err != nil {
+		switch {
+		case err == ErrBlogNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": "Blog not found"})
+			return
+		case err == ErrUnauthorized:
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to edit this blog"})
+			return
+		case errors.Is(err, ErrInvalidInput):
+			c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+			return
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update blog"})
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, blog)
+}
+
+func (h *Handler) Delete(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	id, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid blog ID"})
+		return
+	}
+
+	if err := h.service.DeleteBlog(c.Request.Context(), userID, id); err != nil {
+		switch err {
+		case ErrBlogNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": "Blog not found"})
+		case ErrUnauthorized:
+			c.JSON(http.StatusForbidden, gin.H{"error": "Not allowed to delete this blog"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to delete blog"})
+		}
+		return
+	}
+
+	c.Status(http.StatusNoContent)
+}

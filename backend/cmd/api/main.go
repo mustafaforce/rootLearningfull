@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"root-learning-backend/internal/auth"
+	"root-learning-backend/internal/blogs"
 	"root-learning-backend/internal/comments"
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
@@ -60,6 +61,10 @@ func main() {
 	if uploadService.MaxBytes > 0 {
 		r.MaxMultipartMemory = uploadService.MaxBytes
 	}
+
+	blogRepo := blogs.NewRepository()
+	blogService := blogs.NewService(blogRepo)
+	blogHandler := blogs.NewHandler(blogService)
 
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
@@ -148,6 +153,16 @@ func main() {
 			postsGroup.POST("/:id/join", middleware.AuthMiddleware(), progressHandler.JoinPost)
 			postsGroup.POST("/:id/leave", middleware.AuthMiddleware(), progressHandler.LeavePost)
 			postsGroup.GET("/:id/progress", middleware.AuthMiddleware(), progressHandler.GetPostProgress)
+		}
+
+		// Blogs routes
+		blogsGroup := api.Group("/blogs")
+		{
+			blogsGroup.GET("", blogHandler.List)
+			blogsGroup.GET("/:id", blogHandler.GetByID)
+			blogsGroup.POST("", middleware.AuthMiddleware(), blogHandler.Create)
+			blogsGroup.PUT("/:id", middleware.AuthMiddleware(), blogHandler.Update)
+			blogsGroup.DELETE("/:id", middleware.AuthMiddleware(), blogHandler.Delete)
 		}
 
 		// Comment specific routes
