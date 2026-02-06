@@ -22,7 +22,7 @@ const AppSidebar = ({ children, className = '' }) => {
                 <div className="sidebar-section-title">Code</div>
                 <div className="sidebar-nav">
                     <NavLink to="/code/before-zero" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-                        Before Zero
+                        Before One
                     </NavLink>
                     <NavLink to="/code/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
                         Create Code

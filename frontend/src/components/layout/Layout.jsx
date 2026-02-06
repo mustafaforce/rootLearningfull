@@ -81,7 +81,7 @@ const Layout = ({ children, sidebar, contentClassName = '' }) => {
                     <div className="sidebar-section-title">Code</div>
                     <div className="mobile-nav-links">
                         <NavLink to="/code/before-zero" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
-                            Before Zero
+                            Before One
                         </NavLink>
                         <NavLink to="/code/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
                             Create Code

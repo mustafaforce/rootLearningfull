@@ -84,8 +84,8 @@ const BeforeZeroPage = () => {
             <div className="code-feed">
                 <section className="code-hero">
                     <div>
-                        <div className="code-kicker">Before Zero</div>
-                        <h1>Before Zero</h1>
+                        <div className="code-kicker">Before One</div>
+                        <h1>Before One</h1>
                         <p>A calm feed of every code entry, from debug diaries to peer reviews.</p>
                     </div>
                     <div className="code-hero-actions">
