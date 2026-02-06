@@ -690,6 +690,112 @@
   box-shadow: var(--shadow-sm);
 }
 
+.weekly-highlights {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-elevated);
+  padding: var(--card-padding);
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.weekly-highlights--loading,
+.weekly-highlights--error {
+  padding: 1.5rem;
+}
+
+.weekly-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.weekly-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--muted-foreground);
+  margin-bottom: 0.4rem;
+}
+
+.weekly-header h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.weekly-range {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  background: var(--surface-muted);
+}
+
+.weekly-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.weekly-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.weekly-column h3 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.weekly-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.weekly-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.weekly-item:hover {
+  border-color: var(--brand-600);
+  background: var(--surface-muted);
+}
+
+.weekly-item-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.weekly-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  color: var(--muted-foreground);
+}
+
+.weekly-empty {
+  font-size: 0.82rem;
+  color: var(--muted-foreground);
+}
+
 .resume-card {
   padding: var(--card-padding);
   border: 1px solid var(--border);
@@ -1055,6 +1161,14 @@
 
   .feed-sidebar {
     position: static;
+  }
+
+  .weekly-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .weekly-header {
+    align-items: flex-start;
   }
 }
 

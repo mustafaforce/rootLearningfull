@@ -12,6 +12,7 @@ import (
 	"root-learning-backend/internal/comments"
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
+	"root-learning-backend/internal/highlights"
 	"root-learning-backend/internal/middleware"
 	"root-learning-backend/internal/notifications"
 	"root-learning-backend/internal/posts"
@@ -74,6 +75,10 @@ func main() {
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
 	episodeHandler := episodes.NewHandler(episodeService)
+
+	highlightsRepo := highlights.NewRepository()
+	highlightsService := highlights.NewService(highlightsRepo)
+	highlightsHandler := highlights.NewHandler(highlightsService)
 
 	progressRepo := progress.NewRepository()
 	progressService := progress.NewService(progressRepo)
@@ -192,6 +197,13 @@ func main() {
 				questionsGroup.DELETE("/:id", codeHandler.DeleteQuestion)
 				questionsGroup.POST("/:id/answers", codeHandler.CreateAnswer)
 			}
+		}
+
+		// Highlights
+		highlightsGroup := api.Group("/highlights")
+		highlightsGroup.Use(middleware.AuthMiddleware())
+		{
+			highlightsGroup.GET("/weekly", highlightsHandler.Weekly)
 		}
 
 		// Comment specific routes

@@ -30,6 +30,9 @@ const HomePage = () => {
     const [resumeLoading, setResumeLoading] = useState(false);
     const [resumeError, setResumeError] = useState('');
     const [resumeCoverError, setResumeCoverError] = useState(false);
+    const [weeklyHighlights, setWeeklyHighlights] = useState(null);
+    const [weeklyLoading, setWeeklyLoading] = useState(false);
+    const [weeklyError, setWeeklyError] = useState('');
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -114,6 +117,29 @@ const HomePage = () => {
             })
             .finally(() => {
                 setResumeLoading(false);
+            });
+    }, [token]);
+
+    useEffect(() => {
+        if (!token) {
+            setWeeklyHighlights(null);
+            setWeeklyLoading(false);
+            setWeeklyError('');
+            return;
+        }
+
+        setWeeklyLoading(true);
+        setWeeklyError('');
+        api.get('/highlights/weekly', token)
+            .then((data) => {
+                setWeeklyHighlights(data || null);
+            })
+            .catch((err) => {
+                setWeeklyError(err.message);
+                setWeeklyHighlights(null);
+            })
+            .finally(() => {
+                setWeeklyLoading(false);
             });
     }, [token]);
 
@@ -398,6 +424,17 @@ const HomePage = () => {
         ? `Episode ${resume.episode.idx}: ${resume.episode.title}`
         : '';
 
+    const formatShortDate = (value) => {
+        if (!value) return '';
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return '';
+        return date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+    };
+
+    const weeklyLabel = weeklyHighlights?.range_start
+        ? `Week of ${formatShortDate(weeklyHighlights.range_start)}`
+        : 'Last 7 days';
+
     useEffect(() => {
         if (!feedItems.length) return;
         const nextSeen = new Set(seenIdsRef.current);
@@ -448,13 +485,92 @@ const HomePage = () => {
                             <div className="feed-hero-kicker">Freemind</div>
                             <h1 className="feed-hero-title">Discovery Feed</h1>
                             <p className="feed-hero-subtitle">Follow learning races and blogs, star what inspires you, and share your own.</p>
+                        </div>
+                        <div className="feed-actions">
+                            <Link to="/posts/new">
+                                <Button>Share Something</Button>
+                            </Link>
+                        </div>
+                    </div>
+
+                    {weeklyLoading ? (
+                        <div className="weekly-highlights weekly-highlights--loading">
+                            <p className="feed-muted">Loading weekly highlights...</p>
+                        </div>
+                    ) : weeklyError ? (
+                        <div className="weekly-highlights weekly-highlights--error">
+                            <p className="feed-muted">{weeklyError}</p>
+                        </div>
+                    ) : weeklyHighlights ? (
+                        <section className="weekly-highlights">
+                            <div className="weekly-header">
+                                <div>
+                                    <div className="weekly-kicker">Weekly Highlights</div>
+                                    <h2>What's trending in Freemind</h2>
                                 </div>
-                                <div className="feed-actions">
-                                    <Link to="/posts/new">
-                                        <Button>Share Something</Button>
-                                    </Link>
+                                <span className="weekly-range">{weeklyLabel}</span>
+                            </div>
+                            <div className="weekly-grid">
+                                <div className="weekly-column">
+                                    <h3>Top Code Entries</h3>
+                                    {weeklyHighlights.code_entries?.length ? (
+                                        <div className="weekly-list">
+                                            {weeklyHighlights.code_entries.map((entry) => (
+                                                <Link key={`code-${entry.id}`} to={`/code/entries/${entry.id}`} className="weekly-item">
+                                                    <div className="weekly-item-title">{entry.title}</div>
+                                                    <div className="weekly-item-meta">
+                                                        <span>{entry.owner_name || 'Unknown'}</span>
+                                                        <span>{entry.type?.replace('_', ' ')}</span>
+                                                        <span>{formatShortDate(entry.created_at)}</span>
+                                                    </div>
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="weekly-empty">No code entries this week yet.</p>
+                                    )}
+                                </div>
+                                <div className="weekly-column">
+                                    <h3>Top Races</h3>
+                                    {weeklyHighlights.races?.length ? (
+                                        <div className="weekly-list">
+                                            {weeklyHighlights.races.map((race) => (
+                                                <Link key={`race-${race.id}`} to={`/posts/${race.id}`} className="weekly-item">
+                                                    <div className="weekly-item-title">{race.title}</div>
+                                                    <div className="weekly-item-meta">
+                                                        <span>{race.owner_name || 'Unknown'}</span>
+                                                        <span>{race.star_count || 0} stars</span>
+                                                        <span>{formatShortDate(race.created_at)}</span>
+                                                    </div>
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="weekly-empty">No races highlighted yet.</p>
+                                    )}
+                                </div>
+                                <div className="weekly-column">
+                                    <h3>Hot Q&A</h3>
+                                    {weeklyHighlights.questions?.length ? (
+                                        <div className="weekly-list">
+                                            {weeklyHighlights.questions.map((question) => (
+                                                <Link key={`question-${question.id}`} to={`/code/questions/${question.id}`} className="weekly-item">
+                                                    <div className="weekly-item-title">{question.title}</div>
+                                                    <div className="weekly-item-meta">
+                                                        <span>{question.owner_name || 'Unknown'}</span>
+                                                        <span>{question.answer_count || 0} answers</span>
+                                                        <span>{formatShortDate(question.created_at)}</span>
+                                                    </div>
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    ) : (
+                                        <p className="weekly-empty">No questions highlighted yet.</p>
+                                    )}
                                 </div>
                             </div>
+                        </section>
+                    ) : null}
 
                     {resumeLoading ? (
                         <div className="resume-card">
