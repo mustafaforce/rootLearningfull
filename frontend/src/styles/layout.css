@@ -648,6 +648,36 @@
   gap: 1.35rem;
 }
 
+.feed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.feed-section-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.feed-section-header h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.feed-section-header p {
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  margin-top: 0.35rem;
+}
+
+.feed-section-link {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
 .feed-hero {
   padding: var(--card-padding-lg);
   border: 1px solid var(--border);

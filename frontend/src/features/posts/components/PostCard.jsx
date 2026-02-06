@@ -119,8 +119,9 @@ const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
                 <p className="post-description">{post.description}</p>
 
                 <div className="post-card-meta">
+                    <span className="post-chip post-chip--brand">Race</span>
                     <span className="post-chip">{episodeLabel}</span>
-                    {post.category && <span className="post-chip post-chip--brand">{post.category}</span>}
+                    {post.category && <span className="post-chip">{post.category}</span>}
                 </div>
 
                 <div className="post-card-actions">

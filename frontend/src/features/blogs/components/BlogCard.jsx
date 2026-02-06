@@ -43,7 +43,10 @@ const BlogCard = ({ blog }) => {
                 </Link>
                 <p className="blog-card-excerpt">{excerptText || 'Start reading this blog.'}</p>
                 <div className="blog-card-footer">
-                    <span className="blog-card-status">{blog.status === 'draft' ? 'Draft' : 'Published'}</span>
+                    <div className="blog-card-tags">
+                        <span className="post-chip post-chip--brand">Blog</span>
+                        <span className="blog-card-status">{blog.status === 'draft' ? 'Draft' : 'Published'}</span>
+                    </div>
                     <Link to={`/blogs/${blog.id}`} className="blog-card-link">
                         Read
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>

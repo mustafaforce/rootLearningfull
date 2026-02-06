@@ -73,6 +73,10 @@
   gap: 1.5rem;
 }
 
+.home-blogs-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 .blog-card {
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -162,6 +166,12 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+}
+
+.blog-card-tags {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .blog-card-status {
@@ -525,6 +535,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .home-blogs-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .blog-detail-hero {
     grid-template-columns: 1fr;
   }
@@ -541,6 +555,10 @@
   }
 
   .blogs-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .home-blogs-grid {
     grid-template-columns: 1fr;
   }
 

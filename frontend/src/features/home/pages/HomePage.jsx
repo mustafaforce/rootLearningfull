@@ -5,6 +5,7 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import StatusCard from '../../../components/ui/StatusCard';
 import PostCard from '../../posts/components/PostCard';
+import BlogCard from '../../blogs/components/BlogCard';
 import { api } from '../../../lib/api';
 import { useUser } from '../../../lib/UserContext';
 
@@ -12,10 +13,15 @@ const HomePage = () => {
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [blogs, setBlogs] = useState([]);
+    const [blogsError, setBlogsError] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
     const [offset, setOffset] = useState(0);
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
+    const [blogsOffset, setBlogsOffset] = useState(0);
+    const [blogsHasMore, setBlogsHasMore] = useState(false);
+    const [blogsLoadingMore, setBlogsLoadingMore] = useState(false);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
@@ -156,6 +162,31 @@ const HomePage = () => {
         }
     }, [mergeUnique, pageSize, token]);
 
+    const fetchBlogs = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (append) {
+            setBlogsLoadingMore(true);
+        }
+        setBlogsError('');
+
+        try {
+            const data = await api.get(`/blogs?limit=${pageSize}&offset=${offsetValue}`, token);
+            const nextBlogs = data || [];
+            if (append) {
+                setBlogs((prev) => mergeUnique(prev, nextBlogs));
+            } else {
+                setBlogs(nextBlogs);
+            }
+            setBlogsOffset(offsetValue + nextBlogs.length);
+            setBlogsHasMore(nextBlogs.length === pageSize);
+        } catch (err) {
+            setBlogsError(err.message);
+        } finally {
+            if (append) {
+                setBlogsLoadingMore(false);
+            }
+        }
+    }, [mergeUnique, pageSize, token]);
+
     useEffect(() => {
         const cached = readCache();
         if (cached) {
@@ -175,6 +206,10 @@ const HomePage = () => {
     }, [fetchPosts, readCache]);
 
     useEffect(() => {
+        fetchBlogs();
+    }, [fetchBlogs]);
+
+    useEffect(() => {
         const save = () => {
             if (!loading) {
                 writeCache();
@@ -191,26 +226,32 @@ const HomePage = () => {
             const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
             if (Date.now() - lastUpdated > cacheTtlMs) {
                 fetchPosts({ append: false, offsetValue: 0 });
+                fetchBlogs({ append: false, offsetValue: 0 });
             }
         };
         window.addEventListener('focus', handleFocus);
         return () => window.removeEventListener('focus', handleFocus);
-    }, [cacheTtlMs, fetchPosts, loading, readCache]);
+    }, [cacheTtlMs, fetchBlogs, fetchPosts, loading, readCache]);
 
     useEffect(() => {
         const node = loadMoreRef.current;
-        const canLoadMore = hasMore && !loading && !loadingMore && !error;
+        const canLoadMore = (hasMore || blogsHasMore) && !loading && !loadingMore && !error && !blogsLoadingMore;
         if (!node || !canLoadMore) return;
 
         const observer = new IntersectionObserver((entries) => {
-            if (entries[0]?.isIntersecting && hasMore && !loading && !loadingMore && !error) {
-                fetchPosts({ append: true, offsetValue: offset });
+            if (entries[0]?.isIntersecting && (hasMore || blogsHasMore) && !loading && !loadingMore && !error) {
+                if (hasMore) {
+                    fetchPosts({ append: true, offsetValue: offset });
+                }
+                if (blogsHasMore && !blogsError) {
+                    fetchBlogs({ append: true, offsetValue: blogsOffset });
+                }
             }
         }, { rootMargin: '200px' });
 
         observer.observe(node);
         return () => observer.disconnect();
-    }, [error, fetchPosts, hasMore, loading, loadingMore, offset]);
+    }, [blogsError, blogsHasMore, blogsLoadingMore, blogsOffset, error, fetchBlogs, fetchPosts, hasMore, loading, loadingMore, offset]);
 
     const handleToggleStar = async (postId) => {
         if (!token) {
@@ -281,7 +322,7 @@ const HomePage = () => {
             done: userHasCreatedRace,
             action: (
                 <Link to="/posts/new">
-                    <Button size="sm">Create race</Button>
+                    <Button size="sm">Share something</Button>
                 </Link>
             )
         },
@@ -307,11 +348,11 @@ const HomePage = () => {
         localStorage.setItem('onboarding_dismissed', '1');
     };
 
-    const getOrderValue = useCallback((postId) => {
-        if (!orderMapRef.current.has(postId)) {
-            orderMapRef.current.set(postId, Math.random());
+    const getOrderValue = useCallback((key) => {
+        if (!orderMapRef.current.has(key)) {
+            orderMapRef.current.set(key, Math.random());
         }
-        return orderMapRef.current.get(postId);
+        return orderMapRef.current.get(key);
     }, []);
 
     const visiblePosts = useMemo(() => {
@@ -323,9 +364,23 @@ const HomePage = () => {
             const aSeen = seenIdsRef.current.has(a.id) ? 1 : 0;
             const bSeen = seenIdsRef.current.has(b.id) ? 1 : 0;
             if (aSeen !== bSeen) return aSeen - bSeen;
-            return getOrderValue(a.id) - getOrderValue(b.id);
+            return getOrderValue(`race-${a.id}`) - getOrderValue(`race-${b.id}`);
         });
     }, [getOrderValue, posts, selectedCategory]);
+
+    const feedItems = useMemo(() => {
+        const raceItems = visiblePosts.map((post) => ({ type: 'race', data: post }));
+        const blogItems = selectedCategory === 'All'
+            ? blogs.map((blog) => ({ type: 'blog', data: blog }))
+            : [];
+
+        return [...raceItems, ...blogItems].sort((a, b) => {
+            const aSeen = a.type === 'race' && seenIdsRef.current.has(a.data.id) ? 1 : 0;
+            const bSeen = b.type === 'race' && seenIdsRef.current.has(b.data.id) ? 1 : 0;
+            if (aSeen !== bSeen) return aSeen - bSeen;
+            return getOrderValue(`${a.type}-${a.data.id}`) - getOrderValue(`${b.type}-${b.data.id}`);
+        });
+    }, [blogs, getOrderValue, selectedCategory, visiblePosts]);
 
     const stats = useMemo(() => {
         const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
@@ -344,11 +399,11 @@ const HomePage = () => {
         : '';
 
     useEffect(() => {
-        if (!visiblePosts.length) return;
+        if (!feedItems.length) return;
         const nextSeen = new Set(seenIdsRef.current);
-        visiblePosts.slice(0, pageSize).forEach((post) => {
-            if (post?.id != null) {
-                nextSeen.add(post.id);
+        feedItems.slice(0, pageSize).forEach((item) => {
+            if (item.type === 'race' && item.data?.id != null) {
+                nextSeen.add(item.data.id);
             }
         });
         seenIdsRef.current = nextSeen;
@@ -357,7 +412,7 @@ const HomePage = () => {
         } catch (err) {
             // Ignore storage errors.
         }
-    }, [pageSize, seenKey, visiblePosts]);
+    }, [feedItems, pageSize, seenKey]);
 
     return (
         <Layout
@@ -392,11 +447,11 @@ const HomePage = () => {
                         <div>
                             <div className="feed-hero-kicker">Freemind</div>
                             <h1 className="feed-hero-title">Discovery Feed</h1>
-                                    <p className="feed-hero-subtitle">Follow learning races, star what inspires you, and start your own.</p>
+                            <p className="feed-hero-subtitle">Follow learning races and blogs, star what inspires you, and share your own.</p>
                                 </div>
                                 <div className="feed-actions">
                                     <Link to="/posts/new">
-                                        <Button>Start a Race</Button>
+                                        <Button>Share Something</Button>
                                     </Link>
                                 </div>
                             </div>
@@ -525,28 +580,22 @@ const HomePage = () => {
                             icon={AlertTriangle}
                             variant="error"
                         />
-                    ) : posts.length === 0 ? (
+                    ) : posts.length === 0 && blogs.length === 0 ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
-                            <h3 className="empty-state-title">No races found</h3>
-                            <p className="empty-state-text">Be the first one to start a learning race!</p>
+                            <h3 className="empty-state-title">No posts yet</h3>
+                            <p className="empty-state-text">Be the first to share a race or a blog.</p>
                             <Link to="/posts/new">
-                                <Button variant="secondary">Create a Post</Button>
+                                <Button variant="secondary">Share something</Button>
                             </Link>
                         </div>
                     ) : (
                         <>
-                            <div className="feed-controls feed-controls--sticky">
-                                <div className="feed-filters">
-                                    <span className="feed-filter-label">Browse</span>
-                                    <span className="feed-filter-meta">{selectedCategory === 'All' ? 'All races' : selectedCategory}</span>
-                                </div>
-                            </div>
-                            {visiblePosts.length === 0 ? (
+                            {feedItems.length === 0 ? (
                                 <div className="empty-state">
                                     <Sparkles className="empty-state-icon" />
                                     <h3 className="empty-state-title">No races in {selectedCategory}</h3>
-                                    <p className="empty-state-text">Try another category or start a new race.</p>
+                                    <p className="empty-state-text">Try another category or share something new.</p>
                                     <div className="feed-empty-actions">
                                         <button
                                             type="button"
@@ -556,20 +605,24 @@ const HomePage = () => {
                                             View all
                                         </button>
                                         <Link to="/posts/new">
-                                            <Button variant="secondary">Create a Post</Button>
+                                            <Button variant="secondary">Share something</Button>
                                         </Link>
                                     </div>
                                 </div>
                             ) : (
                                 <>
                                     <div className="feed-list">
-                                        {visiblePosts.map(post => (
-                                            <PostCard key={post.id} post={post} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
+                                        {feedItems.map((item) => (
+                                            item.type === 'race' ? (
+                                                <PostCard key={`race-${item.data.id}`} post={item.data} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
+                                            ) : (
+                                                <BlogCard key={`blog-${item.data.id}`} blog={item.data} />
+                                            )
                                         ))}
                                     </div>
-                                    {(loadingMore || hasMore) && (
+                                    {(loadingMore || blogsLoadingMore || hasMore || blogsHasMore) && (
                                         <div className="feed-load-more">
-                                            {loadingMore ? 'Loading more races...' : 'Scroll for more'}
+                                            {(loadingMore || blogsLoadingMore) ? 'Loading more...' : 'Scroll for more'}
                                         </div>
                                     )}
                                     <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
