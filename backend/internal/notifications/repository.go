@@ -3,6 +3,8 @@ package notifications
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"strings"
 
 	"root-learning-backend/internal/database"
 )
@@ -201,4 +203,41 @@ func (r *Repository) GetCommentAuthorID(ctx context.Context, commentID int) (int
 		return 0, nil
 	}
 	return userID, err
+}
+
+func (r *Repository) GetUserIDsByNames(ctx context.Context, names []string) ([]int, error) {
+	if len(names) == 0 {
+		return []int{}, nil
+	}
+
+	placeholders := make([]string, 0, len(names))
+	args := make([]interface{}, 0, len(names))
+	for _, name := range names {
+		trimmed := strings.TrimSpace(strings.ToLower(name))
+		if trimmed == "" {
+			continue
+		}
+		placeholders = append(placeholders, "?")
+		args = append(args, trimmed)
+	}
+	if len(placeholders) == 0 {
+		return []int{}, nil
+	}
+
+	query := fmt.Sprintf(`SELECT id FROM users WHERE LOWER(name) IN (%s)`, strings.Join(placeholders, ","))
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var ids []int
+	for rows.Next() {
+		var id int
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		ids = append(ids, id)
+	}
+	return ids, nil
 }

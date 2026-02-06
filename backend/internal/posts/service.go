@@ -40,6 +40,10 @@ func (s *Service) GetPosts(ctx context.Context, limit, offset int, query, catego
 	return s.repo.List(ctx, limit, offset, query, category, ownerID, userID)
 }
 
+func (s *Service) GetFollowingPosts(ctx context.Context, userID, limit, offset int, category string) ([]Post, error) {
+	return s.repo.ListFollowing(ctx, userID, limit, offset, category)
+}
+
 func (s *Service) GetPostDetail(ctx context.Context, id int, userID int) (*Post, error) {
 	return s.repo.GetByID(ctx, id, userID)
 }

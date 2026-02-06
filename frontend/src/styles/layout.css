@@ -1086,6 +1086,18 @@
   -webkit-overflow-scrolling: touch;
 }
 
+.feed-mode-toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.feed-mode-chip {
+  min-width: 110px;
+  justify-content: center;
+}
+
 .feed-category-chip {
   flex: 0 0 auto;
   white-space: nowrap;

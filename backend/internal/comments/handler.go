@@ -9,12 +9,13 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service  *Service
 	notifier NotificationSender
 }
 
 type NotificationSender interface {
 	NotifyComment(ctx context.Context, actorID, postID, episodeID, commentID int, parentCommentID *int) error
+	NotifyMention(ctx context.Context, actorID, postID, episodeID, commentID int, rawBody string) error
 }
 
 func NewHandler(service *Service, notifier NotificationSender) *Handler {
@@ -66,6 +67,7 @@ func (h *Handler) Create(c *gin.Context) {
 	}
 	if h.notifier != nil {
 		_ = h.notifier.NotifyComment(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.ParentCommentID)
+		_ = h.notifier.NotifyMention(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.Body)
 	}
 
 	c.JSON(http.StatusCreated, comment)
@@ -93,6 +95,7 @@ func (h *Handler) CreateReply(c *gin.Context) {
 	}
 	if h.notifier != nil {
 		_ = h.notifier.NotifyComment(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.ParentCommentID)
+		_ = h.notifier.NotifyMention(c.Request.Context(), comment.UserID, comment.PostID, comment.EpisodeID, comment.ID, comment.Body)
 	}
 
 	c.JSON(http.StatusCreated, comment)

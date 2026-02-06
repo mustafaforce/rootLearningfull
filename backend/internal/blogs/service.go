@@ -138,6 +138,10 @@ func (s *Service) GetBlogs(ctx context.Context, limit, offset int, query string,
 	return s.repo.List(ctx, limit, offset, query, ownerID)
 }
 
+func (s *Service) GetFollowingBlogs(ctx context.Context, userID, limit, offset int) ([]BlogSummary, error) {
+	return s.repo.ListFollowing(ctx, userID, limit, offset)
+}
+
 func (s *Service) GetBlogDetail(ctx context.Context, blogID int) (*Blog, error) {
 	blog, err := s.repo.GetByID(ctx, blogID)
 	if err != nil {

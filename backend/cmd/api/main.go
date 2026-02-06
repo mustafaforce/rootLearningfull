@@ -135,6 +135,7 @@ func main() {
 		{
 			postsGroup.GET("", postHandler.List)
 			postsGroup.GET("/saved", middleware.AuthMiddleware(), postHandler.ListSaved)
+			postsGroup.GET("/following", middleware.AuthMiddleware(), postHandler.ListFollowing)
 			postsGroup.GET("/:id", postHandler.GetByID)
 			postsGroup.GET("/:id/assets", postHandler.ListAssets)
 			postsGroup.POST("", middleware.AuthMiddleware(), postHandler.Create)
@@ -169,6 +170,7 @@ func main() {
 		blogsGroup := api.Group("/blogs")
 		{
 			blogsGroup.GET("", blogHandler.List)
+			blogsGroup.GET("/following", middleware.AuthMiddleware(), blogHandler.ListFollowing)
 			blogsGroup.GET("/:id", blogHandler.GetByID)
 			blogsGroup.POST("", middleware.AuthMiddleware(), blogHandler.Create)
 			blogsGroup.PUT("/:id", middleware.AuthMiddleware(), blogHandler.Update)

@@ -142,6 +142,38 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query string, 
 	return blogs, nil
 }
 
+func (r *Repository) ListFollowing(ctx context.Context, userID, limit, offset int) ([]BlogSummary, error) {
+	query := `SELECT b.id, b.owner_user_id, u.name, u.avatar_url, b.title, b.slug,
+			  SUBSTRING(b.content, 1, 220) AS excerpt,
+			  b.cover_url, b.status, b.created_at, b.updated_at
+		  FROM user_follows uf
+		  JOIN blogs b ON b.owner_user_id = uf.following_id
+		  JOIN users u ON u.id = b.owner_user_id
+		  WHERE uf.follower_id = ?
+		  ORDER BY b.created_at DESC
+		  LIMIT ? OFFSET ?`
+
+	rows, err := r.db.QueryContext(ctx, query, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var blogs []BlogSummary
+	for rows.Next() {
+		var blog BlogSummary
+		var coverURL, excerpt sql.NullString
+		err := rows.Scan(&blog.ID, &blog.OwnerUserID, &blog.OwnerName, &blog.OwnerAvatarURL, &blog.Title, &blog.Slug, &excerpt, &coverURL, &blog.Status, &blog.CreatedAt, &blog.UpdatedAt)
+		if err != nil {
+			return nil, err
+		}
+		blog.Excerpt = strings.TrimSpace(excerpt.String)
+		blog.CoverURL = coverURL.String
+		blogs = append(blogs, blog)
+	}
+	return blogs, nil
+}
+
 func (r *Repository) ListLinks(ctx context.Context, blogID int) ([]BlogLink, error) {
 	query := `SELECT id, blog_id, label, url, position, created_at
 			  FROM blog_links

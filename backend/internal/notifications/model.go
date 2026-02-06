@@ -8,6 +8,7 @@ const (
 	TypeFollowed    NotificationType = "followed"
 	TypePostStarred NotificationType = "post_starred"
 	TypeCommented   NotificationType = "commented"
+	TypeMentioned   NotificationType = "mentioned"
 )
 
 type Notification struct {

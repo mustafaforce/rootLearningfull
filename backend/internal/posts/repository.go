@@ -250,6 +250,60 @@ func (r *Repository) List(ctx context.Context, limit, offset int, query, categor
 	return posts, nil
 }
 
+func (r *Repository) ListFollowing(ctx context.Context, userID, limit, offset int, category string) ([]Post, error) {
+	baseQuery := `SELECT lp.id, lp.owner_user_id, u.name, u.avatar_url, lp.title, lp.description, lp.source_type, lp.source_url, lp.cover_url,
+	                 lp.episode_count,
+	                 COALESCE(lp.category, '') AS category,
+	                 (SELECT COUNT(*) FROM post_stars ps WHERE ps.post_id = lp.id) AS star_count,
+	                 EXISTS(SELECT 1 FROM post_stars ps WHERE ps.post_id = lp.id AND ps.user_id = ?) AS starred,
+	                 EXISTS(SELECT 1 FROM post_saves psave WHERE psave.post_id = lp.id AND psave.user_id = ?) AS saved,
+	                 lp.created_at, lp.updated_at
+			  FROM user_follows uf
+			  JOIN learning_posts lp ON lp.owner_user_id = uf.following_id
+			  JOIN users u ON u.id = lp.owner_user_id`
+
+	var conditions []string
+	var conditionArgs []interface{}
+	conditions = append(conditions, "uf.follower_id = ?")
+	conditionArgs = append(conditionArgs, userID)
+
+	if strings.TrimSpace(category) != "" && !strings.EqualFold(category, "all") {
+		conditions = append(conditions, "lp.category = ?")
+		conditionArgs = append(conditionArgs, strings.TrimSpace(category))
+	}
+
+	if len(conditions) > 0 {
+		baseQuery += " WHERE " + strings.Join(conditions, " AND ")
+	}
+
+	baseQuery += " ORDER BY lp.created_at DESC LIMIT ? OFFSET ?"
+
+	args := []interface{}{userID, userID}
+	args = append(args, conditionArgs...)
+	args = append(args, limit, offset)
+
+	rows, err := r.db.QueryContext(ctx, baseQuery, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []Post
+	for rows.Next() {
+		var p Post
+		var description, sourceURL, coverURL sql.NullString
+		err := rows.Scan(&p.ID, &p.OwnerUserID, &p.OwnerName, &p.OwnerAvatar, &p.Title, &description, &p.SourceType, &sourceURL, &coverURL, &p.EpisodeCount, &p.Category, &p.StarCount, &p.Starred, &p.Saved, &p.CreatedAt, &p.UpdatedAt)
+		if err != nil {
+			return nil, err
+		}
+		p.Description = description.String
+		p.SourceURL = sourceURL.String
+		p.CoverURL = coverURL.String
+		posts = append(posts, p)
+	}
+	return posts, nil
+}
+
 func buildPostSearch(raw string) (string, []interface{}, string, []interface{}, string) {
 	normalized := strings.TrimSpace(raw)
 	if normalized == "" {

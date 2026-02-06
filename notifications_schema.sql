@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS notifications (
     id INT AUTO_INCREMENT PRIMARY KEY,
     recipient_user_id INT NOT NULL,
     actor_user_id INT NOT NULL,
-    type ENUM('followed', 'post_starred', 'commented') NOT NULL,
+    type ENUM('followed', 'post_starred', 'commented', 'mentioned') NOT NULL,
     post_id INT NULL,
     episode_id INT NULL,
     comment_id INT NULL,
@@ -18,3 +18,6 @@ CREATE TABLE IF NOT EXISTS notifications (
     FOREIGN KEY (episode_id) REFERENCES episodes(id) ON DELETE SET NULL,
     FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE SET NULL
 );
+
+ALTER TABLE notifications
+    MODIFY COLUMN type ENUM('followed', 'post_starred', 'commented', 'mentioned') NOT NULL;

@@ -16,12 +16,25 @@ const HomePage = () => {
     const [blogs, setBlogs] = useState([]);
     const [blogsError, setBlogsError] = useState('');
     const [selectedCategory, setSelectedCategory] = useState('All');
+    const [feedMode, setFeedMode] = useState('all');
     const [offset, setOffset] = useState(0);
     const [hasMore, setHasMore] = useState(false);
     const [loadingMore, setLoadingMore] = useState(false);
     const [blogsOffset, setBlogsOffset] = useState(0);
     const [blogsHasMore, setBlogsHasMore] = useState(false);
     const [blogsLoadingMore, setBlogsLoadingMore] = useState(false);
+    const [followingPosts, setFollowingPosts] = useState([]);
+    const [followingLoading, setFollowingLoading] = useState(false);
+    const [followingError, setFollowingError] = useState('');
+    const [followingOffset, setFollowingOffset] = useState(0);
+    const [followingHasMore, setFollowingHasMore] = useState(false);
+    const [followingLoadingMore, setFollowingLoadingMore] = useState(false);
+    const [followingBlogs, setFollowingBlogs] = useState([]);
+    const [followingBlogsLoading, setFollowingBlogsLoading] = useState(false);
+    const [followingBlogsError, setFollowingBlogsError] = useState('');
+    const [followingBlogsOffset, setFollowingBlogsOffset] = useState(0);
+    const [followingBlogsHasMore, setFollowingBlogsHasMore] = useState(false);
+    const [followingBlogsLoadingMore, setFollowingBlogsLoadingMore] = useState(false);
     const scrollYRef = useRef(0);
     const lastUpdatedRef = useRef(0);
     const loadMoreRef = useRef(null);
@@ -213,6 +226,65 @@ const HomePage = () => {
         }
     }, [mergeUnique, pageSize, token]);
 
+    const fetchFollowingPosts = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (append) {
+            setFollowingLoadingMore(true);
+        } else {
+            setFollowingLoading(true);
+        }
+        setFollowingError('');
+
+        try {
+            const categoryQuery = selectedCategory !== 'All' ? `&category=${encodeURIComponent(selectedCategory)}` : '';
+            const data = await api.get(`/posts/following?limit=${pageSize}&offset=${offsetValue}${categoryQuery}`, token);
+            const nextPosts = data || [];
+            if (append) {
+                setFollowingPosts((prev) => mergeUnique(prev, nextPosts));
+            } else {
+                setFollowingPosts(nextPosts);
+            }
+            setFollowingOffset(offsetValue + nextPosts.length);
+            setFollowingHasMore(nextPosts.length === pageSize);
+        } catch (err) {
+            setFollowingError(err.message);
+        } finally {
+            if (append) {
+                setFollowingLoadingMore(false);
+            } else {
+                setFollowingLoading(false);
+            }
+        }
+    }, [mergeUnique, pageSize, selectedCategory, token]);
+
+    const fetchFollowingBlogs = useCallback(async ({ append = false, offsetValue = 0 } = {}) => {
+        if (append) {
+            setFollowingBlogsLoadingMore(true);
+        } else {
+            setFollowingBlogsLoading(true);
+        }
+        setFollowingBlogsError('');
+
+        try {
+            const data = await api.get(`/blogs/following?limit=${pageSize}&offset=${offsetValue}`, token);
+            const nextBlogs = data || [];
+            if (append) {
+                setFollowingBlogs((prev) => mergeUnique(prev, nextBlogs));
+            } else {
+                setFollowingBlogs(nextBlogs);
+            }
+            setFollowingBlogsOffset(offsetValue + nextBlogs.length);
+            setFollowingBlogsHasMore(nextBlogs.length === pageSize);
+        } catch (err) {
+            setFollowingBlogsError(err.message);
+        } finally {
+            if (append) {
+                setFollowingBlogsLoadingMore(false);
+            } else {
+                setFollowingBlogsLoading(false);
+            }
+        }
+    }, [mergeUnique, pageSize, token]);
+
     useEffect(() => {
         const cached = readCache();
         if (cached) {
@@ -236,6 +308,16 @@ const HomePage = () => {
     }, [fetchBlogs]);
 
     useEffect(() => {
+        if (feedMode !== 'following') return;
+        fetchFollowingBlogs({ append: false, offsetValue: 0 });
+    }, [feedMode, fetchFollowingBlogs]);
+
+    useEffect(() => {
+        if (feedMode !== 'following') return;
+        fetchFollowingPosts({ append: false, offsetValue: 0 });
+    }, [feedMode, fetchFollowingPosts, selectedCategory]);
+
+    useEffect(() => {
         const save = () => {
             if (!loading) {
                 writeCache();
@@ -251,33 +333,52 @@ const HomePage = () => {
             const cached = readCache();
             const lastUpdated = cached?.timestamp || lastUpdatedRef.current || 0;
             if (Date.now() - lastUpdated > cacheTtlMs) {
-                fetchPosts({ append: false, offsetValue: 0 });
-                fetchBlogs({ append: false, offsetValue: 0 });
+                if (feedMode === 'following') {
+                    fetchFollowingPosts({ append: false, offsetValue: 0 });
+                    fetchFollowingBlogs({ append: false, offsetValue: 0 });
+                } else {
+                    fetchPosts({ append: false, offsetValue: 0 });
+                    fetchBlogs({ append: false, offsetValue: 0 });
+                }
             }
         };
         window.addEventListener('focus', handleFocus);
         return () => window.removeEventListener('focus', handleFocus);
-    }, [cacheTtlMs, fetchBlogs, fetchPosts, loading, readCache]);
+    }, [cacheTtlMs, feedMode, fetchBlogs, fetchFollowingBlogs, fetchFollowingPosts, fetchPosts, loading, readCache]);
 
     useEffect(() => {
         const node = loadMoreRef.current;
-        const canLoadMore = (hasMore || blogsHasMore) && !loading && !loadingMore && !error && !blogsLoadingMore;
+        const followingMode = feedMode === 'following';
+        const localFeedHasMore = followingMode ? (followingHasMore || followingBlogsHasMore) : (hasMore || blogsHasMore);
+        const localFeedLoading = followingMode ? (followingLoading || followingBlogsLoading) : loading;
+        const localFeedLoadingMore = followingMode ? (followingLoadingMore || followingBlogsLoadingMore) : (loadingMore || blogsLoadingMore);
+        const localFeedError = followingMode ? (followingError || followingBlogsError) : error;
+        const canLoadMore = localFeedHasMore && !localFeedLoading && !localFeedLoadingMore && !localFeedError;
         if (!node || !canLoadMore) return;
 
         const observer = new IntersectionObserver((entries) => {
-            if (entries[0]?.isIntersecting && (hasMore || blogsHasMore) && !loading && !loadingMore && !error) {
-                if (hasMore) {
-                    fetchPosts({ append: true, offsetValue: offset });
-                }
-                if (blogsHasMore && !blogsError) {
-                    fetchBlogs({ append: true, offsetValue: blogsOffset });
+            if (entries[0]?.isIntersecting && localFeedHasMore && !localFeedLoading && !localFeedLoadingMore && !localFeedError) {
+                if (followingMode) {
+                    if (followingHasMore) {
+                        fetchFollowingPosts({ append: true, offsetValue: followingOffset });
+                    }
+                    if (followingBlogsHasMore && !followingBlogsError) {
+                        fetchFollowingBlogs({ append: true, offsetValue: followingBlogsOffset });
+                    }
+                } else {
+                    if (hasMore) {
+                        fetchPosts({ append: true, offsetValue: offset });
+                    }
+                    if (blogsHasMore && !blogsError) {
+                        fetchBlogs({ append: true, offsetValue: blogsOffset });
+                    }
                 }
             }
         }, { rootMargin: '200px' });
 
         observer.observe(node);
         return () => observer.disconnect();
-    }, [blogsError, blogsHasMore, blogsLoadingMore, blogsOffset, error, fetchBlogs, fetchPosts, hasMore, loading, loadingMore, offset]);
+    }, [blogsError, blogsHasMore, blogsLoadingMore, blogsOffset, error, feedMode, fetchBlogs, fetchFollowingBlogs, fetchFollowingPosts, fetchPosts, followingBlogsError, followingBlogsHasMore, followingBlogsLoading, followingBlogsLoadingMore, followingBlogsOffset, followingError, followingHasMore, followingLoading, followingLoadingMore, followingOffset, hasMore, loading, loadingMore, offset]);
 
     const handleToggleStar = async (postId) => {
         if (!token) {
@@ -305,16 +406,19 @@ const HomePage = () => {
         return result;
     };
 
+    const activePosts = feedMode === 'following' ? followingPosts : posts;
+    const activeBlogs = feedMode === 'following' ? followingBlogs : blogs;
+
     const orderedPosts = useMemo(() => {
-        return [...posts].sort((a, b) => {
+        return [...activePosts].sort((a, b) => {
             const aTime = new Date(a.created_at || 0).getTime();
             const bTime = new Date(b.created_at || 0).getTime();
             return bTime - aTime;
         });
-    }, [posts]);
+    }, [activePosts]);
 
     const categories = useMemo(() => {
-        const counts = posts.reduce((acc, post) => {
+        const counts = activePosts.reduce((acc, post) => {
             const category = post.category?.trim();
             if (!category) return acc;
             acc[category] = (acc[category] || 0) + 1;
@@ -323,7 +427,7 @@ const HomePage = () => {
         return Object.entries(counts)
             .sort((a, b) => b[1] - a[1])
             .map(([category, count]) => ({ category, count }));
-    }, [posts]);
+    }, [activePosts]);
 
     const profileComplete = Boolean(currentUser?.avatar_url || currentUser?.bio || currentUser?.cover_url);
     const userHasCreatedRace = Boolean(currentUser?.id) && posts.some((post) => post.owner_user_id === currentUser.id);
@@ -374,6 +478,13 @@ const HomePage = () => {
         localStorage.setItem('onboarding_dismissed', '1');
     };
 
+    const handleFeedModeChange = (mode) => {
+        setFeedMode(mode);
+        if (mode === 'following') {
+            setSelectedCategory('All');
+        }
+    };
+
     const getOrderValue = useCallback((key) => {
         if (!orderMapRef.current.has(key)) {
             orderMapRef.current.set(key, Math.random());
@@ -383,8 +494,8 @@ const HomePage = () => {
 
     const visiblePosts = useMemo(() => {
         const filtered = selectedCategory === 'All'
-            ? posts
-            : posts.filter((post) => post.category === selectedCategory);
+            ? activePosts
+            : activePosts.filter((post) => post.category === selectedCategory);
 
         return [...filtered].sort((a, b) => {
             const aSeen = seenIdsRef.current.has(a.id) ? 1 : 0;
@@ -392,12 +503,12 @@ const HomePage = () => {
             if (aSeen !== bSeen) return aSeen - bSeen;
             return getOrderValue(`race-${a.id}`) - getOrderValue(`race-${b.id}`);
         });
-    }, [getOrderValue, posts, selectedCategory]);
+    }, [activePosts, getOrderValue, selectedCategory]);
 
     const feedItems = useMemo(() => {
         const raceItems = visiblePosts.map((post) => ({ type: 'race', data: post }));
         const blogItems = selectedCategory === 'All'
-            ? blogs.map((blog) => ({ type: 'blog', data: blog }))
+            ? activeBlogs.map((blog) => ({ type: 'blog', data: blog }))
             : [];
 
         return [...raceItems, ...blogItems].sort((a, b) => {
@@ -406,10 +517,10 @@ const HomePage = () => {
             if (aSeen !== bSeen) return aSeen - bSeen;
             return getOrderValue(`${a.type}-${a.data.id}`) - getOrderValue(`${b.type}-${b.data.id}`);
         });
-    }, [blogs, getOrderValue, selectedCategory, visiblePosts]);
+    }, [activeBlogs, getOrderValue, selectedCategory, visiblePosts]);
 
     const stats = useMemo(() => {
-        const totalStars = posts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
+        const totalStars = activePosts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
         const topCategories = categories.slice(0, 4);
         return {
             totalStars,
@@ -417,7 +528,7 @@ const HomePage = () => {
             topCategories,
             recentPosts: orderedPosts.slice(0, 3)
         };
-    }, [categories, orderedPosts, posts]);
+    }, [activePosts, categories, orderedPosts]);
 
     const resumePercent = resume ? Math.round(resume.progress?.percent || 0) : 0;
     const resumeEpisodeLabel = resume?.episode
@@ -434,6 +545,12 @@ const HomePage = () => {
     const weeklyLabel = weeklyHighlights?.range_start
         ? `Week of ${formatShortDate(weeklyHighlights.range_start)}`
         : 'Last 7 days';
+
+    const isFollowingMode = feedMode === 'following';
+    const feedLoading = isFollowingMode ? (followingLoading || followingBlogsLoading) : loading;
+    const feedError = isFollowingMode ? (followingError || followingBlogsError) : error;
+    const feedHasMore = isFollowingMode ? (followingHasMore || followingBlogsHasMore) : (hasMore || blogsHasMore);
+    const feedLoadingMore = isFollowingMode ? (followingLoadingMore || followingBlogsLoadingMore) : (loadingMore || blogsLoadingMore);
 
     useEffect(() => {
         if (!feedItems.length) return;
@@ -462,7 +579,7 @@ const HomePage = () => {
                             className={`sidebar-chip ${selectedCategory === 'All' ? 'active' : ''}`}
                             onClick={() => setSelectedCategory('All')}
                         >
-                            All ({posts.length})
+                            All ({activePosts.length})
                         </button>
                         {categories.map(({ category, count }) => (
                             <button
@@ -621,13 +738,30 @@ const HomePage = () => {
                         </div>
                     ) : null}
 
+                    <div className="feed-mode-toggle" aria-label="Feed mode">
+                        <button
+                            type="button"
+                            className={`filter-chip feed-mode-chip ${feedMode === 'all' ? 'active' : ''}`}
+                            onClick={() => handleFeedModeChange('all')}
+                        >
+                            All
+                        </button>
+                        <button
+                            type="button"
+                            className={`filter-chip feed-mode-chip ${feedMode === 'following' ? 'active' : ''}`}
+                            onClick={() => handleFeedModeChange('following')}
+                        >
+                            Following
+                        </button>
+                    </div>
+
                     <div className="feed-category-bar" aria-label="Browse categories">
                         <button
                             type="button"
                             className={`filter-chip feed-category-chip ${selectedCategory === 'All' ? 'active' : ''}`}
                             onClick={() => setSelectedCategory('All')}
                         >
-                            All ({posts.length})
+                            All ({activePosts.length})
                         </button>
                         {categories.map(({ category, count }) => (
                             <button
@@ -678,7 +812,7 @@ const HomePage = () => {
                         </div>
                     )}
 
-                    {loading ? (
+                    {feedLoading ? (
                         <div className="feed-list">
                             {[1, 2, 3].map(i => (
                                 <div key={i} className="feed-skeleton">
@@ -689,18 +823,20 @@ const HomePage = () => {
                                 </div>
                             ))}
                         </div>
-                    ) : error ? (
+                    ) : feedError ? (
                         <StatusCard
                             title="Couldn't load the feed"
-                            message={error}
+                            message={feedError}
                             icon={AlertTriangle}
                             variant="error"
                         />
-                    ) : posts.length === 0 && blogs.length === 0 ? (
+                    ) : activePosts.length === 0 && activeBlogs.length === 0 ? (
                         <div className="empty-state">
                             <Sparkles className="empty-state-icon" />
-                            <h3 className="empty-state-title">No posts yet</h3>
-                            <p className="empty-state-text">Be the first to share a race or a blog.</p>
+                            <h3 className="empty-state-title">{feedMode === 'following' ? 'No posts from your follows yet' : 'No posts yet'}</h3>
+                            <p className="empty-state-text">
+                                {feedMode === 'following' ? 'Follow more people or share something new.' : 'Be the first to share a race or a blog.'}
+                            </p>
                             <Link to="/posts/new">
                                 <Button variant="secondary">Share something</Button>
                             </Link>
@@ -710,8 +846,16 @@ const HomePage = () => {
                             {feedItems.length === 0 ? (
                                 <div className="empty-state">
                                     <Sparkles className="empty-state-icon" />
-                                    <h3 className="empty-state-title">No races in {selectedCategory}</h3>
-                                    <p className="empty-state-text">Try another category or share something new.</p>
+                                    <h3 className="empty-state-title">
+                                        {feedMode === 'following'
+                                            ? `No followed races in ${selectedCategory}`
+                                            : `No races in ${selectedCategory}`}
+                                    </h3>
+                                    <p className="empty-state-text">
+                                        {feedMode === 'following'
+                                            ? 'Follow more people or switch back to All.'
+                                            : 'Try another category or share something new.'}
+                                    </p>
                                     <div className="feed-empty-actions">
                                         <button
                                             type="button"
@@ -736,9 +880,9 @@ const HomePage = () => {
                                             )
                                         ))}
                                     </div>
-                                    {(loadingMore || blogsLoadingMore || hasMore || blogsHasMore) && (
+                                    {(feedLoadingMore || feedHasMore) && (
                                         <div className="feed-load-more">
-                                            {(loadingMore || blogsLoadingMore) ? 'Loading more...' : 'Scroll for more'}
+                                            {feedLoadingMore ? 'Loading more...' : 'Scroll for more'}
                                         </div>
                                     )}
                                     <div ref={loadMoreRef} className="feed-load-sentinel" aria-hidden="true"></div>
@@ -753,7 +897,7 @@ const HomePage = () => {
                         <h3 className="feed-panel-title">Community Pulse</h3>
                         <div className="feed-stat">
                             <span>Active races</span>
-                            <span>{posts.length}</span>
+                            <span>{activePosts.length}</span>
                         </div>
                         <div className="feed-stat">
                             <span>Total stars</span>

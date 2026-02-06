@@ -66,6 +66,25 @@ func (h *Handler) List(c *gin.Context) {
 	c.JSON(http.StatusOK, posts)
 }
 
+func (h *Handler) ListFollowing(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	category := strings.TrimSpace(c.Query("category"))
+	if strings.EqualFold(category, "all") {
+		category = ""
+	}
+
+	userID := c.MustGet("user_id").(int)
+	posts, err := h.service.GetFollowingPosts(c.Request.Context(), userID, limit, offset, category)
+	if err != nil {
+		log.Printf("posts following list error: %v", err)
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch following feed"})
+		return
+	}
+
+	c.JSON(http.StatusOK, posts)
+}
+
 func (h *Handler) GetByID(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {

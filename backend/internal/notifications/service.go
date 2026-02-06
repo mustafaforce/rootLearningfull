@@ -2,11 +2,15 @@ package notifications
 
 import (
 	"context"
+	"regexp"
+	"strings"
 )
 
 type Service struct {
 	repo *Repository
 }
+
+var mentionPattern = regexp.MustCompile(`@([a-zA-Z0-9_]+)`)
 
 func NewService(repo *Repository) *Service {
 	return &Service{repo: repo}
@@ -116,5 +120,60 @@ func (s *Service) NotifyComment(ctx context.Context, actorID, postID, episodeID,
 		})
 	}
 
+	return s.repo.CreateMany(ctx, notifications)
+}
+
+func (s *Service) NotifyMention(ctx context.Context, actorID, postID, episodeID, commentID int, rawBody string) error {
+	if actorID == 0 || postID == 0 || commentID == 0 {
+		return nil
+	}
+
+	matches := mentionPattern.FindAllStringSubmatch(rawBody, -1)
+	if len(matches) == 0 {
+		return nil
+	}
+
+	seen := make(map[string]struct{})
+	names := make([]string, 0, len(matches))
+	for _, match := range matches {
+		if len(match) < 2 {
+			continue
+		}
+		name := strings.ToLower(strings.TrimSpace(match[1]))
+		if name == "" {
+			continue
+		}
+		if _, exists := seen[name]; exists {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+	}
+	if len(names) == 0 {
+		return nil
+	}
+
+	userIDs, err := s.repo.GetUserIDsByNames(ctx, names)
+	if err != nil {
+		return err
+	}
+	if len(userIDs) == 0 {
+		return nil
+	}
+
+	notifications := make([]Notification, 0, len(userIDs))
+	for _, recipientID := range userIDs {
+		if recipientID == actorID {
+			continue
+		}
+		notifications = append(notifications, Notification{
+			RecipientUserID: recipientID,
+			ActorUserID:     actorID,
+			Type:            TypeMentioned,
+			PostID:          &postID,
+			EpisodeID:       &episodeID,
+			CommentID:       &commentID,
+		})
+	}
 	return s.repo.CreateMany(ctx, notifications)
 }

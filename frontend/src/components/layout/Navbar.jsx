@@ -212,6 +212,8 @@ const Navbar = ({ onMenuClick }) => {
                 return `${item.actor_name} starred your race`;
             case 'commented':
                 return `${item.actor_name} commented on ${item.post_title || 'your race'}`;
+            case 'mentioned':
+                return `${item.actor_name} mentioned you in ${item.post_title || 'a comment'}`;
             default:
                 return 'New activity';
         }
