@@ -128,9 +128,89 @@ func (s *Service) NotifyMention(ctx context.Context, actorID, postID, episodeID,
 		return nil
 	}
 
+	recipients, err := s.resolveMentionRecipients(ctx, rawBody, actorID)
+	if err != nil || len(recipients) == 0 {
+		return err
+	}
+
+	notifications := make([]Notification, 0, len(recipients))
+	for _, recipientID := range recipients {
+		notifications = append(notifications, Notification{
+			RecipientUserID: recipientID,
+			ActorUserID:     actorID,
+			Type:            TypeMentioned,
+			PostID:          &postID,
+			EpisodeID:       &episodeID,
+			CommentID:       &commentID,
+		})
+	}
+	return s.repo.CreateMany(ctx, notifications)
+}
+
+func (s *Service) NotifyMentionInBlog(ctx context.Context, actorID, blogID int, rawBody string) error {
+	if actorID == 0 || blogID == 0 {
+		return nil
+	}
+	recipients, err := s.resolveMentionRecipients(ctx, rawBody, actorID)
+	if err != nil || len(recipients) == 0 {
+		return err
+	}
+	notifications := make([]Notification, 0, len(recipients))
+	for _, recipientID := range recipients {
+		notifications = append(notifications, Notification{
+			RecipientUserID: recipientID,
+			ActorUserID:     actorID,
+			Type:            TypeMentioned,
+			BlogID:          &blogID,
+		})
+	}
+	return s.repo.CreateMany(ctx, notifications)
+}
+
+func (s *Service) NotifyMentionInCodeEntry(ctx context.Context, actorID, entryID int, rawBody string) error {
+	if actorID == 0 || entryID == 0 {
+		return nil
+	}
+	recipients, err := s.resolveMentionRecipients(ctx, rawBody, actorID)
+	if err != nil || len(recipients) == 0 {
+		return err
+	}
+	notifications := make([]Notification, 0, len(recipients))
+	for _, recipientID := range recipients {
+		notifications = append(notifications, Notification{
+			RecipientUserID: recipientID,
+			ActorUserID:     actorID,
+			Type:            TypeMentioned,
+			CodeEntryID:     &entryID,
+		})
+	}
+	return s.repo.CreateMany(ctx, notifications)
+}
+
+func (s *Service) NotifyMentionInCodeQuestion(ctx context.Context, actorID, questionID int, rawBody string) error {
+	if actorID == 0 || questionID == 0 {
+		return nil
+	}
+	recipients, err := s.resolveMentionRecipients(ctx, rawBody, actorID)
+	if err != nil || len(recipients) == 0 {
+		return err
+	}
+	notifications := make([]Notification, 0, len(recipients))
+	for _, recipientID := range recipients {
+		notifications = append(notifications, Notification{
+			RecipientUserID: recipientID,
+			ActorUserID:     actorID,
+			Type:            TypeMentioned,
+			QuestionID:      &questionID,
+		})
+	}
+	return s.repo.CreateMany(ctx, notifications)
+}
+
+func (s *Service) resolveMentionRecipients(ctx context.Context, rawBody string, actorID int) ([]int, error) {
 	matches := mentionPattern.FindAllStringSubmatch(rawBody, -1)
 	if len(matches) == 0 {
-		return nil
+		return []int{}, nil
 	}
 
 	seen := make(map[string]struct{})
@@ -150,30 +230,23 @@ func (s *Service) NotifyMention(ctx context.Context, actorID, postID, episodeID,
 		names = append(names, name)
 	}
 	if len(names) == 0 {
-		return nil
+		return []int{}, nil
 	}
 
 	userIDs, err := s.repo.GetUserIDsByNames(ctx, names)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if len(userIDs) == 0 {
-		return nil
+		return []int{}, nil
 	}
 
-	notifications := make([]Notification, 0, len(userIDs))
+	recipients := make([]int, 0, len(userIDs))
 	for _, recipientID := range userIDs {
 		if recipientID == actorID {
 			continue
 		}
-		notifications = append(notifications, Notification{
-			RecipientUserID: recipientID,
-			ActorUserID:     actorID,
-			Type:            TypeMentioned,
-			PostID:          &postID,
-			EpisodeID:       &episodeID,
-			CommentID:       &commentID,
-		})
+		recipients = append(recipients, recipientID)
 	}
-	return s.repo.CreateMany(ctx, notifications)
+	return recipients, nil
 }

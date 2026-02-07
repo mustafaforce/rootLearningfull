@@ -18,8 +18,8 @@ func NewRepository() *Repository {
 }
 
 func (r *Repository) Create(ctx context.Context, notification *Notification) error {
-	query := `INSERT INTO notifications (recipient_user_id, actor_user_id, type, post_id, episode_id, comment_id)
-			  VALUES (?, ?, ?, ?, ?, ?)`
+	query := `INSERT INTO notifications (recipient_user_id, actor_user_id, type, post_id, blog_id, code_entry_id, code_question_id, episode_id, comment_id)
+			  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	result, err := r.db.ExecContext(
 		ctx,
 		query,
@@ -27,6 +27,9 @@ func (r *Repository) Create(ctx context.Context, notification *Notification) err
 		notification.ActorUserID,
 		notification.Type,
 		notification.PostID,
+		notification.BlogID,
+		notification.CodeEntryID,
+		notification.QuestionID,
 		notification.EpisodeID,
 		notification.CommentID,
 	)
@@ -50,8 +53,8 @@ func (r *Repository) CreateMany(ctx context.Context, notifications []Notificatio
 	}
 	defer tx.Rollback()
 
-	stmt, err := tx.PrepareContext(ctx, `INSERT INTO notifications (recipient_user_id, actor_user_id, type, post_id, episode_id, comment_id)
-		VALUES (?, ?, ?, ?, ?, ?)`)
+	stmt, err := tx.PrepareContext(ctx, `INSERT INTO notifications (recipient_user_id, actor_user_id, type, post_id, blog_id, code_entry_id, code_question_id, episode_id, comment_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`)
 	if err != nil {
 		return err
 	}
@@ -62,7 +65,7 @@ func (r *Repository) CreateMany(ctx context.Context, notifications []Notificatio
 		if n.RecipientUserID == n.ActorUserID {
 			continue
 		}
-		if _, err := stmt.ExecContext(ctx, n.RecipientUserID, n.ActorUserID, n.Type, n.PostID, n.EpisodeID, n.CommentID); err != nil {
+		if _, err := stmt.ExecContext(ctx, n.RecipientUserID, n.ActorUserID, n.Type, n.PostID, n.BlogID, n.CodeEntryID, n.QuestionID, n.EpisodeID, n.CommentID); err != nil {
 			return err
 		}
 	}
@@ -74,11 +77,17 @@ func (r *Repository) List(ctx context.Context, recipientID, limit, offset int) (
 	query := `SELECT n.id, n.type, n.created_at, n.read_at,
 	                 n.actor_user_id, u.name, u.avatar_url,
 	                 n.post_id, lp.title, lp.cover_url,
+	                 n.blog_id, b.title,
+	                 n.code_entry_id, ce.title,
+	                 n.code_question_id, cq.title,
 	                 n.episode_id, e.title, e.idx,
 	                 n.comment_id
 			  FROM notifications n
 			  JOIN users u ON u.id = n.actor_user_id
 			  LEFT JOIN learning_posts lp ON lp.id = n.post_id
+			  LEFT JOIN blogs b ON b.id = n.blog_id
+			  LEFT JOIN code_entries ce ON ce.id = n.code_entry_id
+			  LEFT JOIN code_questions cq ON cq.id = n.code_question_id
 			  LEFT JOIN episodes e ON e.id = n.episode_id
 			  WHERE n.recipient_user_id = ?
 			  ORDER BY n.created_at DESC
@@ -93,8 +102,8 @@ func (r *Repository) List(ctx context.Context, recipientID, limit, offset int) (
 	var items []NotificationItem
 	for rows.Next() {
 		var item NotificationItem
-		var postID, episodeID, commentID sql.NullInt64
-		var postTitle, postCoverURL, episodeTitle sql.NullString
+		var postID, blogID, codeEntryID, questionID, episodeID, commentID sql.NullInt64
+		var postTitle, postCoverURL, blogTitle, codeEntryTitle, questionTitle, episodeTitle sql.NullString
 		var episodeIdx sql.NullInt64
 		var avatarURL sql.NullString
 		if err := rows.Scan(
@@ -108,6 +117,12 @@ func (r *Repository) List(ctx context.Context, recipientID, limit, offset int) (
 			&postID,
 			&postTitle,
 			&postCoverURL,
+			&blogID,
+			&blogTitle,
+			&codeEntryID,
+			&codeEntryTitle,
+			&questionID,
+			&questionTitle,
 			&episodeID,
 			&episodeTitle,
 			&episodeIdx,
@@ -130,6 +145,30 @@ func (r *Repository) List(ctx context.Context, recipientID, limit, offset int) (
 		if postCoverURL.Valid {
 			cover := postCoverURL.String
 			item.PostCoverURL = &cover
+		}
+		if blogID.Valid {
+			id := int(blogID.Int64)
+			item.BlogID = &id
+		}
+		if blogTitle.Valid {
+			title := blogTitle.String
+			item.BlogTitle = &title
+		}
+		if codeEntryID.Valid {
+			id := int(codeEntryID.Int64)
+			item.CodeEntryID = &id
+		}
+		if codeEntryTitle.Valid {
+			title := codeEntryTitle.String
+			item.CodeEntryTitle = &title
+		}
+		if questionID.Valid {
+			id := int(questionID.Int64)
+			item.QuestionID = &id
+		}
+		if questionTitle.Valid {
+			title := questionTitle.String
+			item.QuestionTitle = &title
 		}
 		if episodeID.Valid {
 			id := int(episodeID.Int64)

@@ -213,13 +213,31 @@ const Navbar = ({ onMenuClick }) => {
             case 'commented':
                 return `${item.actor_name} commented on ${item.post_title || 'your race'}`;
             case 'mentioned':
-                return `${item.actor_name} mentioned you in ${item.post_title || 'a comment'}`;
+                if (item.blog_title) {
+                    return `${item.actor_name} mentioned you in ${item.blog_title}`;
+                }
+                if (item.code_entry_title) {
+                    return `${item.actor_name} mentioned you in ${item.code_entry_title}`;
+                }
+                if (item.question_title) {
+                    return `${item.actor_name} mentioned you in ${item.question_title}`;
+                }
+                return `${item.actor_name} mentioned you`;
             default:
                 return 'New activity';
         }
     };
 
     const buildNotificationLink = (item) => {
+        if (item.blog_id) {
+            return `/blogs/${item.blog_id}`;
+        }
+        if (item.code_entry_id) {
+            return `/code/entries/${item.code_entry_id}`;
+        }
+        if (item.question_id) {
+            return `/code/questions/${item.question_id}`;
+        }
         if (item.type === 'followed' && item.actor_id) {
             return `/users/${item.actor_id}`;
         }

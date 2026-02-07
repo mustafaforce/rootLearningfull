@@ -1,6 +1,7 @@
 package blogs
 
 import (
+	"context"
 	"errors"
 	"log"
 	"net/http"
@@ -13,11 +14,16 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service  *Service
+	notifier NotificationSender
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+type NotificationSender interface {
+	NotifyMentionInBlog(ctx context.Context, actorID, blogID int, rawBody string) error
+}
+
+func NewHandler(service *Service, notifier NotificationSender) *Handler {
+	return &Handler{service: service, notifier: notifier}
 }
 
 func (h *Handler) Create(c *gin.Context) {
@@ -36,6 +42,9 @@ func (h *Handler) Create(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create blog"})
 		return
+	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyMentionInBlog(c.Request.Context(), userID, blog.ID, blog.Content)
 	}
 
 	c.JSON(http.StatusCreated, blog)

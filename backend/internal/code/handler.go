@@ -1,6 +1,7 @@
 package code
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
@@ -10,11 +11,17 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service  *Service
+	notifier NotificationSender
 }
 
-func NewHandler(service *Service) *Handler {
-	return &Handler{service: service}
+type NotificationSender interface {
+	NotifyMentionInCodeEntry(ctx context.Context, actorID, entryID int, rawBody string) error
+	NotifyMentionInCodeQuestion(ctx context.Context, actorID, questionID int, rawBody string) error
+}
+
+func NewHandler(service *Service, notifier NotificationSender) *Handler {
+	return &Handler{service: service, notifier: notifier}
 }
 
 func (h *Handler) ListEntries(c *gin.Context) {
@@ -47,6 +54,9 @@ func (h *Handler) CreateEntry(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create entry"})
 		return
+	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyMentionInCodeEntry(c.Request.Context(), userID, entry.ID, entry.BodyHTML)
 	}
 	c.JSON(http.StatusCreated, entry)
 }
@@ -156,6 +166,9 @@ func (h *Handler) CreateQuestion(c *gin.Context) {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create question"})
 		return
 	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyMentionInCodeQuestion(c.Request.Context(), userID, question.ID, question.BodyHTML)
+	}
 
 	c.JSON(http.StatusCreated, question)
 }
@@ -264,6 +277,9 @@ func (h *Handler) CreateAnswer(c *gin.Context) {
 		}
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to create answer"})
 		return
+	}
+	if h.notifier != nil {
+		_ = h.notifier.NotifyMentionInCodeQuestion(c.Request.Context(), userID, questionID, answer.BodyHTML)
 	}
 
 	c.JSON(http.StatusCreated, answer)

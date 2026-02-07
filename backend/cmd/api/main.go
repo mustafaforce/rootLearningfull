@@ -66,11 +66,11 @@ func main() {
 
 	blogRepo := blogs.NewRepository()
 	blogService := blogs.NewService(blogRepo)
-	blogHandler := blogs.NewHandler(blogService)
+	blogHandler := blogs.NewHandler(blogService, notificationService)
 
 	codeRepo := code.NewRepository()
 	codeService := code.NewService(codeRepo)
-	codeHandler := code.NewHandler(codeService)
+	codeHandler := code.NewHandler(codeService, notificationService)
 
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
