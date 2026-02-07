@@ -11,6 +11,10 @@ import SavedPostsPage from './features/posts/pages/SavedPostsPage';
 import BlogsPage from './features/blogs/pages/BlogsPage';
 import BlogDetailPage from './features/blogs/pages/BlogDetailPage';
 import EditBlogPage from './features/blogs/pages/EditBlogPage';
+import CollectionsPage from './features/collections/pages/CollectionsPage';
+import CollectionDetailPage from './features/collections/pages/CollectionDetailPage';
+import CreateCollectionPage from './features/collections/pages/CreateCollectionPage';
+import EditCollectionPage from './features/collections/pages/EditCollectionPage';
 import BeforeZeroPage from './features/code/pages/BeforeZeroPage';
 import CodeListPage from './features/code/pages/CodeListPage';
 import CodeDetailPage from './features/code/pages/CodeDetailPage';
@@ -96,6 +100,22 @@ function App() {
               }
             />
             <Route
+              path="/collections"
+              element={
+                <ProtectedRoute>
+                  <CollectionsPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/collections/new"
+              element={
+                <ProtectedRoute>
+                  <CreateCollectionPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/blogs/new"
               element={
                 <ProtectedRoute>
@@ -104,10 +124,26 @@ function App() {
               }
             />
             <Route
+              path="/collections/:id"
+              element={
+                <ProtectedRoute>
+                  <CollectionDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
               path="/blogs/:id"
               element={
                 <ProtectedRoute>
                   <BlogDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/collections/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditCollectionPage />
                 </ProtectedRoute>
               }
             />

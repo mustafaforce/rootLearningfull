@@ -9,6 +9,7 @@ import (
 	"root-learning-backend/internal/auth"
 	"root-learning-backend/internal/blogs"
 	"root-learning-backend/internal/code"
+	"root-learning-backend/internal/collections"
 	"root-learning-backend/internal/comments"
 	"root-learning-backend/internal/database"
 	"root-learning-backend/internal/episodes"
@@ -71,6 +72,9 @@ func main() {
 	codeRepo := code.NewRepository()
 	codeService := code.NewService(codeRepo)
 	codeHandler := code.NewHandler(codeService, notificationService)
+	collectionRepo := collections.NewRepository()
+	collectionService := collections.NewService(collectionRepo)
+	collectionHandler := collections.NewHandler(collectionService)
 
 	episodeRepo := episodes.NewRepository()
 	episodeService := episodes.NewService(episodeRepo)
@@ -177,6 +181,16 @@ func main() {
 			blogsGroup.PUT("/:id", middleware.AuthMiddleware(), blogHandler.Update)
 			blogsGroup.POST("/:id/reactions", middleware.AuthMiddleware(), blogHandler.React)
 			blogsGroup.DELETE("/:id", middleware.AuthMiddleware(), blogHandler.Delete)
+		}
+
+		collectionsGroup := api.Group("/collections")
+		collectionsGroup.Use(middleware.AuthMiddleware())
+		{
+			collectionsGroup.GET("", collectionHandler.List)
+			collectionsGroup.GET("/:id", collectionHandler.GetByID)
+			collectionsGroup.POST("", collectionHandler.Create)
+			collectionsGroup.PUT("/:id", collectionHandler.Update)
+			collectionsGroup.DELETE("/:id", collectionHandler.Delete)
 		}
 
 		// Code routes
