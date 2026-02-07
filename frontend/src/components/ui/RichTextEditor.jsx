@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const RichTextEditor = ({ value, onChange, placeholder = '', className = '' }) => {
     const editorRef = useRef(null);
+    const [isCodeBlockActive, setIsCodeBlockActive] = useState(false);
 
     useEffect(() => {
         if (!editorRef.current) return;
@@ -18,6 +19,77 @@ const RichTextEditor = ({ value, onChange, placeholder = '', className = '' }) =
     const handleCommand = (command, commandValue = null) => {
         document.execCommand(command, false, commandValue);
         editorRef.current?.focus();
+        emitChange();
+    };
+
+    const findClosest = (node, predicate) => {
+        let current = node;
+        while (current && current !== editorRef.current) {
+            if (predicate(current)) return current;
+            current = current.parentNode;
+        }
+        return null;
+    };
+
+    const updateCodeBlockState = () => {
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0 || !editorRef.current) {
+            setIsCodeBlockActive(false);
+            return;
+        }
+        const anchor = selection.anchorNode;
+        if (!anchor || !editorRef.current.contains(anchor)) {
+            setIsCodeBlockActive(false);
+            return;
+        }
+        const pre = findClosest(anchor, (node) => node.nodeName === 'PRE' && node.classList.contains('rich-code-block'));
+        setIsCodeBlockActive(Boolean(pre));
+    };
+
+    useEffect(() => {
+        document.addEventListener('selectionchange', updateCodeBlockState);
+        return () => document.removeEventListener('selectionchange', updateCodeBlockState);
+    }, []);
+
+    const toggleCodeBlock = () => {
+        if (!editorRef.current) return;
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) return;
+        const range = selection.getRangeAt(0);
+
+        if (!editorRef.current.contains(range.commonAncestorContainer)) {
+            editorRef.current.focus();
+        }
+
+        const pre = findClosest(selection.anchorNode, (node) => node.nodeName === 'PRE' && node.classList.contains('rich-code-block'));
+        if (pre) {
+            const text = pre.innerText || '';
+            const paragraph = document.createElement('p');
+            paragraph.textContent = text;
+            pre.replaceWith(paragraph);
+            const newRange = document.createRange();
+            newRange.selectNodeContents(paragraph);
+            newRange.collapse(false);
+            selection.removeAllRanges();
+            selection.addRange(newRange);
+            emitChange();
+            return;
+        }
+
+        const code = document.createElement('code');
+        code.textContent = '';
+        const preBlock = document.createElement('pre');
+        preBlock.className = 'rich-code-block';
+        preBlock.setAttribute('data-lang', 'text');
+        preBlock.appendChild(code);
+
+        range.deleteContents();
+        range.insertNode(preBlock);
+        const newRange = document.createRange();
+        newRange.selectNodeContents(code);
+        newRange.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(newRange);
         emitChange();
     };
 
@@ -51,6 +123,14 @@ const RichTextEditor = ({ value, onChange, placeholder = '', className = '' }) =
                 </button>
                 <button type="button" className="rich-toolbar-button" onClick={() => handleCommand('formatBlock', 'h2')} aria-label="Heading">
                     H2
+                </button>
+                <button
+                    type="button"
+                    className={`rich-toolbar-button${isCodeBlockActive ? ' is-active' : ''}`}
+                    onClick={toggleCodeBlock}
+                    aria-label="Code block"
+                >
+                    Code
                 </button>
                 <select className="rich-toolbar-select" onChange={handleFontSize} defaultValue="">
                     <option value="">Font size</option>

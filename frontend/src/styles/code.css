@@ -325,6 +325,21 @@
   margin: 1.5rem 0 0.75rem;
 }
 
+.code-detail-body pre {
+  border-radius: calc(var(--radius) + 0.1rem);
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  font-family: "IBM Plex Mono", "SFMono-Regular", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.code-detail-body pre code {
+  font-family: inherit;
+}
+
 .code-detail-blocks {
   display: flex;
   flex-direction: column;

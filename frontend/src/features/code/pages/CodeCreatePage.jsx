@@ -4,7 +4,6 @@ import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import RichTextEditor from '../../../components/ui/RichTextEditor';
-import CodeBlockEditor from '../components/CodeBlockEditor';
 import TagInput from '../components/TagInput';
 import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
@@ -26,7 +25,6 @@ const CodeCreatePage = () => {
     const [formError, setFormError] = useState('');
     const [errors, setErrors] = useState({});
     const [tags, setTags] = useState([]);
-    const [blocks, setBlocks] = useState([]);
     const [formData, setFormData] = useState({
         type: 'debug_diary',
         title: '',
@@ -64,12 +62,7 @@ const CodeCreatePage = () => {
                 title: formData.title.trim(),
                 summary: formData.summary.trim(),
                 body_html: formData.body_html,
-                tags,
-                blocks: blocks.map((block, idx) => ({
-                    language: block.language,
-                    code_text: block.code_text,
-                    position: idx
-                }))
+                tags
             };
 
             const response = await api.post('/code/entries', payload, token);
@@ -90,7 +83,7 @@ const CodeCreatePage = () => {
                     <div>
                         <div className="code-kicker">Create Code</div>
                         <h1>Share with developers</h1>
-                        <p>Pick a type, add rich context, and attach code blocks.</p>
+                        <p>Pick a type, add rich context, and toggle inline code blocks inside your writing.</p>
                     </div>
                     <Button type="button" variant="secondary" onClick={() => navigate('/code/before-zero')}>
                         Back to Code
@@ -137,13 +130,9 @@ const CodeCreatePage = () => {
                         <RichTextEditor
                             value={formData.body_html}
                             onChange={(value) => setFormData((prev) => ({ ...prev, body_html: value }))}
-                            placeholder="Write your story or explanation here..."
+                            placeholder="Write your intro, toggle a code block, then explain the outcome..."
                         />
                         {errors.body_html && <span className="error-text">{errors.body_html}</span>}
-                    </div>
-
-                    <div className="code-create-section">
-                        <CodeBlockEditor blocks={blocks} onChange={setBlocks} />
                     </div>
 
                     <div className="code-create-section">
