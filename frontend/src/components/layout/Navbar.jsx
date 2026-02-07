@@ -46,6 +46,12 @@ const Navbar = ({ onMenuClick }) => {
     const [notificationsLoading, setNotificationsLoading] = useState(false);
     const [notificationsError, setNotificationsError] = useState('');
     const [unreadCount, setUnreadCount] = useState(0);
+    const notificationsCacheKey = user?.id ? `notifications_cache_v1_${user.id}` : '';
+    const notificationsFetchedAtRef = useRef(0);
+    const unreadFetchedAtRef = useRef(0);
+    const notificationsRequestRef = useRef(0);
+    const notificationsTtlMs = 60 * 1000;
+    const unreadTtlMs = 45 * 1000;
 
     useEffect(() => {
         if (location.pathname === '/search') {
@@ -65,6 +71,44 @@ const Navbar = ({ onMenuClick }) => {
     useEffect(() => {
         setNavAvatarError(false);
     }, [user?.avatar_url]);
+
+    const readNotificationsCache = () => {
+        if (!notificationsCacheKey) return false;
+        try {
+            const raw = sessionStorage.getItem(notificationsCacheKey);
+            if (!raw) return false;
+            const data = JSON.parse(raw);
+            if (!data || typeof data !== 'object') return false;
+            const timestamp = Number(data.timestamp || 0);
+            if (!timestamp || Date.now() - timestamp > notificationsTtlMs) {
+                return false;
+            }
+            const items = Array.isArray(data.items) ? data.items : [];
+            const cachedUnread = typeof data.unreadCount === 'number'
+                ? data.unreadCount
+                : items.filter((item) => !item.read_at).length;
+            setNotifications(items);
+            setUnreadCount(cachedUnread);
+            notificationsFetchedAtRef.current = timestamp;
+            unreadFetchedAtRef.current = timestamp;
+            return true;
+        } catch (err) {
+            return false;
+        }
+    };
+
+    const writeNotificationsCache = (items, unread, timestamp) => {
+        if (!notificationsCacheKey) return;
+        try {
+            sessionStorage.setItem(notificationsCacheKey, JSON.stringify({
+                timestamp,
+                unreadCount: unread,
+                items
+            }));
+        } catch (err) {
+            // Ignore storage errors.
+        }
+    };
 
     useEffect(() => {
         const timer = setTimeout(() => {
@@ -151,52 +195,88 @@ const Navbar = ({ onMenuClick }) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const fetchUnreadCount = () => {
+    const fetchUnreadCount = ({ force = false } = {}) => {
         if (!token) {
             setUnreadCount(0);
             return;
         }
+        if (!force && Date.now() - unreadFetchedAtRef.current < unreadTtlMs) {
+            return;
+        }
         api.get('/notifications/unread-count', token)
             .then((data) => {
-                setUnreadCount(typeof data?.count === 'number' ? data.count : 0);
+                const count = typeof data?.count === 'number' ? data.count : 0;
+                setUnreadCount(count);
+                const timestamp = Date.now();
+                unreadFetchedAtRef.current = timestamp;
+                if (notifications.length) {
+                    writeNotificationsCache(notifications, count, notificationsFetchedAtRef.current || timestamp);
+                }
             })
             .catch(() => {
                 setUnreadCount(0);
             });
     };
 
-    const fetchNotifications = () => {
+    const fetchNotifications = ({ force = false } = {}) => {
         if (!token) {
             setNotifications([]);
             setNotificationsLoading(false);
             setNotificationsError('');
             return;
         }
+        if (!force && notificationsLoading) return;
+        if (!force && Date.now() - notificationsFetchedAtRef.current < notificationsTtlMs) {
+            return;
+        }
         setNotificationsLoading(true);
         setNotificationsError('');
+        const requestId = ++notificationsRequestRef.current;
         api.get('/notifications?limit=20&offset=0', token)
             .then((data) => {
-                setNotifications(Array.isArray(data) ? data : []);
+                if (requestId !== notificationsRequestRef.current) return;
+                const items = Array.isArray(data) ? data : [];
+                setNotifications(items);
+                const unread = items.filter((item) => !item.read_at).length;
+                setUnreadCount(unread);
+                const timestamp = Date.now();
+                notificationsFetchedAtRef.current = timestamp;
+                unreadFetchedAtRef.current = timestamp;
+                writeNotificationsCache(items, unread, timestamp);
             })
             .catch((err) => {
+                if (requestId !== notificationsRequestRef.current) return;
                 setNotificationsError(err.message);
                 setNotifications([]);
             })
             .finally(() => {
+                if (requestId !== notificationsRequestRef.current) return;
                 setNotificationsLoading(false);
             });
     };
 
     useEffect(() => {
-        fetchUnreadCount();
-    }, [token]);
+        if (!token) {
+            setNotifications([]);
+            setUnreadCount(0);
+            notificationsFetchedAtRef.current = 0;
+            unreadFetchedAtRef.current = 0;
+            return;
+        }
+        const loaded = readNotificationsCache();
+        if (!loaded) {
+            fetchUnreadCount({ force: true });
+        }
+    }, [token, user?.id]);
 
     const toggleNotifications = () => {
         const nextOpen = !notificationsOpen;
         setNotificationsOpen(nextOpen);
         if (nextOpen) {
-            fetchNotifications();
-            fetchUnreadCount();
+            const shouldFetch = notifications.length === 0 || Date.now() - notificationsFetchedAtRef.current > notificationsTtlMs;
+            if (shouldFetch) {
+                fetchNotifications({ force: false });
+            }
         }
     };
 
@@ -254,10 +334,16 @@ const Navbar = ({ onMenuClick }) => {
         if (!token || !notificationId) return;
         try {
             await api.patch(`/notifications/${notificationId}/read`, {}, token);
-            setNotifications((prev) => prev.map((item) => (
-                item.id === notificationId ? { ...item, read_at: item.read_at || new Date().toISOString() } : item
-            )));
-            setUnreadCount((prev) => Math.max(prev - 1, 0));
+            const timestamp = notificationsFetchedAtRef.current || Date.now();
+            setNotifications((prev) => {
+                const next = prev.map((item) => (
+                    item.id === notificationId ? { ...item, read_at: item.read_at || new Date().toISOString() } : item
+                ));
+                const unread = next.filter((item) => !item.read_at).length;
+                setUnreadCount(unread);
+                writeNotificationsCache(next, unread, timestamp);
+                return next;
+            });
         } catch {
             // Ignore failed read updates.
         }
@@ -267,8 +353,13 @@ const Navbar = ({ onMenuClick }) => {
         if (!token) return;
         try {
             await api.post('/notifications/read-all', {}, token);
-            setNotifications((prev) => prev.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() })));
-            setUnreadCount(0);
+            const timestamp = notificationsFetchedAtRef.current || Date.now();
+            setNotifications((prev) => {
+                const next = prev.map((item) => ({ ...item, read_at: item.read_at || new Date().toISOString() }));
+                setUnreadCount(0);
+                writeNotificationsCache(next, 0, timestamp);
+                return next;
+            });
         } catch {
             // Ignore failed read updates.
         }
@@ -410,11 +501,21 @@ const Navbar = ({ onMenuClick }) => {
                         <div className="notifications-dropdown" role="menu">
                             <div className="notifications-header">
                                 <span>Notifications</span>
-                                {unreadCount > 0 && (
-                                    <button type="button" className="notifications-mark" onClick={markAllRead}>
-                                        Mark all read
+                                <div className="notifications-actions">
+                                    <button
+                                        type="button"
+                                        className="notifications-mark"
+                                        onClick={() => fetchNotifications({ force: true })}
+                                        disabled={notificationsLoading}
+                                    >
+                                        Refresh
                                     </button>
-                                )}
+                                    {unreadCount > 0 && (
+                                        <button type="button" className="notifications-mark" onClick={markAllRead}>
+                                            Mark all read
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                             {notificationsLoading ? (
                                 <div className="notifications-status">Loading notifications...</div>

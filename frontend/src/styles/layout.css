@@ -329,6 +329,12 @@
   margin-bottom: 0.5rem;
 }
 
+.notifications-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .notifications-mark {
   border: none;
   background: transparent;
@@ -340,6 +346,11 @@
 
 .notifications-mark:hover {
   color: var(--brand-500);
+}
+
+.notifications-mark:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .notifications-status {
