@@ -266,6 +266,98 @@ func (r *Repository) SearchUsers(ctx context.Context, query string, limit, offse
 	return users, nil
 }
 
+func (r *Repository) ListFollowSuggestions(ctx context.Context, userID, limit int) ([]FollowSuggestion, error) {
+	query := `SELECT u.id, u.name, u.avatar_url,
+	                 IFNULL(tag_scores.shared_count, 0) AS shared_count,
+	                 IFNULL(activity_scores.activity_count, 0) AS activity_count,
+	                 IFNULL(activity_scores.last_activity, u.created_at) AS last_activity
+	          FROM users u
+	          LEFT JOIN (
+	              SELECT ce.owner_user_id AS user_id,
+	                     COUNT(DISTINCT et.tag_id) AS shared_count
+	              FROM code_entries ce
+	              JOIN code_entry_tags et ON et.entry_id = ce.id
+	              JOIN (
+	                  SELECT DISTINCT et.tag_id
+	                  FROM code_entries ce
+	                  JOIN code_entry_tags et ON et.entry_id = ce.id
+	                  WHERE ce.owner_user_id = ?
+	              ) viewer_tags ON viewer_tags.tag_id = et.tag_id
+	              WHERE ce.owner_user_id <> ?
+	              GROUP BY ce.owner_user_id
+	          ) tag_scores ON tag_scores.user_id = u.id
+	          LEFT JOIN (
+	              SELECT owner_user_id AS user_id,
+	                     COUNT(*) AS activity_count,
+	                     MAX(created_at) AS last_activity
+	              FROM (
+	                  SELECT owner_user_id, created_at FROM code_entries WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+	                  UNION ALL
+	                  SELECT owner_user_id, created_at FROM blogs WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+	                  UNION ALL
+	                  SELECT owner_user_id, created_at FROM learning_posts WHERE created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+	              ) activity
+	              GROUP BY owner_user_id
+	          ) activity_scores ON activity_scores.user_id = u.id
+	          LEFT JOIN user_follows uf ON uf.follower_id = ? AND uf.following_id = u.id
+	          WHERE u.id <> ? AND uf.follower_id IS NULL
+	          ORDER BY (IFNULL(tag_scores.shared_count, 0) * 3 + IFNULL(activity_scores.activity_count, 0)) DESC,
+	                   activity_scores.last_activity DESC,
+	                   u.created_at DESC
+	          LIMIT ?`
+
+	rows, err := r.db.QueryContext(ctx, query, userID, userID, userID, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var suggestions []FollowSuggestion
+	for rows.Next() {
+		var suggestion FollowSuggestion
+		var lastActivity sql.NullTime
+		if err := rows.Scan(&suggestion.ID, &suggestion.Name, &suggestion.AvatarURL, &suggestion.SharedTagCount, &suggestion.ActivityCount, &lastActivity); err != nil {
+			return nil, err
+		}
+		suggestions = append(suggestions, suggestion)
+	}
+	return suggestions, nil
+}
+
+func (r *Repository) ListSharedTags(ctx context.Context, viewerID, candidateID, limit int) ([]string, error) {
+	query := `SELECT t.label, COUNT(*) AS tag_count
+	          FROM code_entries ce
+	          JOIN code_entry_tags et ON et.entry_id = ce.id
+	          JOIN code_tags t ON t.id = et.tag_id
+	          JOIN (
+	              SELECT DISTINCT et.tag_id
+	              FROM code_entries ce
+	              JOIN code_entry_tags et ON et.entry_id = ce.id
+	              WHERE ce.owner_user_id = ?
+	          ) viewer_tags ON viewer_tags.tag_id = et.tag_id
+	          WHERE ce.owner_user_id = ?
+	          GROUP BY t.label
+	          ORDER BY tag_count DESC, t.label ASC
+	          LIMIT ?`
+
+	rows, err := r.db.QueryContext(ctx, query, viewerID, candidateID, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	tags := []string{}
+	for rows.Next() {
+		var label string
+		var count int
+		if err := rows.Scan(&label, &count); err != nil {
+			return nil, err
+		}
+		tags = append(tags, label)
+	}
+	return tags, nil
+}
+
 func buildBooleanQuery(raw string, minLen int) (string, bool) {
 	terms := strings.Fields(strings.ToLower(raw))
 	var tokens []string

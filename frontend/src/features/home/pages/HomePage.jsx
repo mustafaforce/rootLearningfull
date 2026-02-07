@@ -46,6 +46,11 @@ const HomePage = () => {
     const [weeklyHighlights, setWeeklyHighlights] = useState(null);
     const [weeklyLoading, setWeeklyLoading] = useState(false);
     const [weeklyError, setWeeklyError] = useState('');
+    const [followSuggestions, setFollowSuggestions] = useState([]);
+    const [suggestionsLoading, setSuggestionsLoading] = useState(false);
+    const [suggestionsError, setSuggestionsError] = useState('');
+    const [suggestionsActionId, setSuggestionsActionId] = useState(null);
+    const [suggestionsPaused, setSuggestionsPaused] = useState(false);
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -153,6 +158,29 @@ const HomePage = () => {
             })
             .finally(() => {
                 setWeeklyLoading(false);
+            });
+    }, [token]);
+
+    useEffect(() => {
+        if (!token) {
+            setFollowSuggestions([]);
+            setSuggestionsLoading(false);
+            setSuggestionsError('');
+            return;
+        }
+
+        setSuggestionsLoading(true);
+        setSuggestionsError('');
+        api.get('/users/suggestions?limit=5', token)
+            .then((data) => {
+                setFollowSuggestions(Array.isArray(data) ? data : []);
+            })
+            .catch((err) => {
+                setSuggestionsError(err.message);
+                setFollowSuggestions([]);
+            })
+            .finally(() => {
+                setSuggestionsLoading(false);
             });
     }, [token]);
 
@@ -406,6 +434,20 @@ const HomePage = () => {
         return result;
     };
 
+    const handleSuggestionFollow = async (targetId) => {
+        if (!token || !targetId || suggestionsActionId) return;
+        setSuggestionsActionId(targetId);
+        try {
+            await api.post(`/users/${targetId}/follow`, {}, token);
+            setFollowSuggestions((prev) => prev.filter((item) => item.id !== targetId));
+            setSuggestionsPaused(true);
+        } catch (err) {
+            setSuggestionsError(err.message);
+        } finally {
+            setSuggestionsActionId(null);
+        }
+    };
+
     const activePosts = feedMode === 'following' ? followingPosts : posts;
     const activeBlogs = feedMode === 'following' ? followingBlogs : blogs;
 
@@ -518,6 +560,41 @@ const HomePage = () => {
             return getOrderValue(`${a.type}-${a.data.id}`) - getOrderValue(`${b.type}-${b.data.id}`);
         });
     }, [activeBlogs, getOrderValue, selectedCategory, visiblePosts]);
+
+    const blendedFeedItems = useMemo(() => {
+        if (!feedItems.length || !followSuggestions.length || suggestionsLoading || suggestionsError || suggestionsPaused) {
+            return feedItems;
+        }
+
+        const startOffset = 2 + Math.floor(getOrderValue('follow-suggestion-start') * 3);
+        const interval = 6 + Math.floor(getOrderValue('follow-suggestion-interval') * 3);
+        const maxSuggestionCards = Math.min(followSuggestions.length, 1);
+
+        const merged = [];
+        let nextInsertAt = startOffset;
+        let suggestionIndex = 0;
+
+        feedItems.forEach((item, index) => {
+            if (suggestionIndex < maxSuggestionCards && index === nextInsertAt) {
+                merged.push({
+                    type: 'suggestion',
+                    data: followSuggestions[suggestionIndex]
+                });
+                suggestionIndex += 1;
+                nextInsertAt += interval;
+            }
+            merged.push(item);
+        });
+
+        if (suggestionIndex < maxSuggestionCards && merged.length > 0) {
+            merged.push({
+                type: 'suggestion',
+                data: followSuggestions[suggestionIndex]
+            });
+        }
+
+        return merged;
+    }, [feedItems, followSuggestions, getOrderValue, suggestionsError, suggestionsLoading, suggestionsPaused]);
 
     const stats = useMemo(() => {
         const totalStars = activePosts.reduce((sum, post) => sum + (post.star_count ?? post.stars ?? 0), 0);
@@ -872,13 +949,58 @@ const HomePage = () => {
                             ) : (
                                 <>
                                     <div className="feed-list">
-                                        {feedItems.map((item) => (
-                                            item.type === 'race' ? (
-                                                <PostCard key={`race-${item.data.id}`} post={item.data} onStarToggle={handleToggleStar} onSaveToggle={handleToggleSave} />
-                                            ) : (
-                                                <BlogCard key={`blog-${item.data.id}`} blog={item.data} />
-                                            )
-                                        ))}
+                                        {blendedFeedItems.map((item, index) => {
+                                            if (item.type === 'race') {
+                                                return (
+                                                    <PostCard
+                                                        key={`race-${item.data.id}`}
+                                                        post={item.data}
+                                                        onStarToggle={handleToggleStar}
+                                                        onSaveToggle={handleToggleSave}
+                                                    />
+                                                );
+                                            }
+                                            if (item.type === 'blog') {
+                                                return <BlogCard key={`blog-${item.data.id}`} blog={item.data} />;
+                                            }
+
+                                            const suggestion = item.data;
+                                            return (
+                                                <article key={`suggestion-${suggestion.id}-${index}`} className="feed-inline-suggestion animate-fade-in">
+                                                    <div className="feed-inline-suggestion-header">
+                                                        <span className="feed-inline-suggestion-kicker">People to follow</span>
+                                                        <span className="feed-inline-suggestion-hint">Suggested for you</span>
+                                                    </div>
+                                                    <div className="feed-inline-suggestion-row">
+                                                        <Link to={`/users/${suggestion.id}`} className="feed-inline-suggestion-link">
+                                                            {suggestion.avatar_url ? (
+                                                                <img src={suggestion.avatar_url} alt={suggestion.name} className="feed-suggestion-avatar" />
+                                                            ) : (
+                                                                <div className="feed-suggestion-avatar-placeholder">
+                                                                    {suggestion.name?.charAt(0)?.toUpperCase() || 'U'}
+                                                                </div>
+                                                            )}
+                                                            <div className="feed-inline-suggestion-info">
+                                                                <span className="feed-inline-suggestion-name">{suggestion.name}</span>
+                                                                <span className="feed-inline-suggestion-reason">
+                                                                    {suggestion.reason || 'Recommended'}
+                                                                    {suggestion.shared_tags?.length ? ` · ${suggestion.shared_tags.join(', ')}` : ''}
+                                                                </span>
+                                                            </div>
+                                                        </Link>
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="secondary"
+                                                            onClick={() => handleSuggestionFollow(suggestion.id)}
+                                                            disabled={suggestionsActionId === suggestion.id}
+                                                        >
+                                                            {suggestionsActionId === suggestion.id ? 'Following...' : 'Follow'}
+                                                        </Button>
+                                                    </div>
+                                                </article>
+                                            );
+                                        })}
                                     </div>
                                     {(feedLoadingMore || feedHasMore) && (
                                         <div className="feed-load-more">

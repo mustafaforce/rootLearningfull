@@ -1489,6 +1489,106 @@
   color: var(--muted-foreground);
 }
 
+.feed-inline-suggestion {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, rgba(27, 38, 33, 0.08), transparent 45%), var(--surface-elevated);
+  padding: var(--card-padding);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.feed-inline-suggestion-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.feed-inline-suggestion-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 0.68rem;
+  color: var(--muted-foreground);
+  font-weight: 700;
+}
+
+.feed-inline-suggestion-hint {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+}
+
+.feed-inline-suggestion-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.feed-inline-suggestion-row .btn {
+  width: auto;
+  flex-shrink: 0;
+}
+
+.feed-inline-suggestion-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--foreground);
+  flex: 1;
+  min-width: 0;
+}
+
+.feed-suggestion-avatar,
+.feed-suggestion-avatar-placeholder {
+  width: 2.2rem;
+  height: 2.2rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.feed-suggestion-avatar {
+  object-fit: cover;
+}
+
+.feed-suggestion-avatar-placeholder {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--surface-muted);
+  color: var(--muted-foreground);
+}
+
+.feed-inline-suggestion-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.feed-inline-suggestion-name {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.feed-inline-suggestion-reason {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+
+@media (max-width: 640px) {
+  .feed-inline-suggestion-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .feed-inline-suggestion-row .btn {
+    width: 100%;
+  }
+}
+
 /* Create Post */
 .create-layout {
   display: grid;

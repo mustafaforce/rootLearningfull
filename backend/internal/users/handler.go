@@ -178,3 +178,15 @@ func (h *Handler) SearchUsers(c *gin.Context) {
 	}
 	c.JSON(http.StatusOK, users)
 }
+
+func (h *Handler) ListSuggestions(c *gin.Context) {
+	userID := c.MustGet("user_id").(int)
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "5"))
+
+	suggestions, err := h.service.GetFollowSuggestions(c.Request.Context(), userID, limit)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch suggestions"})
+		return
+	}
+	c.JSON(http.StatusOK, suggestions)
+}

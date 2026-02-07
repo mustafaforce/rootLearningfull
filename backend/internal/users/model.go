@@ -59,6 +59,16 @@ type FollowUser struct {
 	IsFollowing bool    `json:"is_following"`
 }
 
+type FollowSuggestion struct {
+	ID             int      `json:"id"`
+	Name           string   `json:"name"`
+	AvatarURL      *string  `json:"avatar_url"`
+	SharedTags     []string `json:"shared_tags,omitempty"`
+	Reason         string   `json:"reason"`
+	SharedTagCount int      `json:"-"`
+	ActivityCount  int      `json:"-"`
+}
+
 type UserSearchItem struct {
 	ID        int     `json:"id"`
 	Name      string  `json:"name"`

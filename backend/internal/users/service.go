@@ -109,3 +109,34 @@ func (s *Service) SearchUsers(ctx context.Context, query string, limit, offset i
 	}
 	return s.repo.SearchUsers(ctx, query, limit, offset)
 }
+
+func (s *Service) GetFollowSuggestions(ctx context.Context, userID, limit int) ([]FollowSuggestion, error) {
+	if limit <= 0 {
+		limit = 5
+	}
+	if limit > 20 {
+		limit = 20
+	}
+
+	suggestions, err := s.repo.ListFollowSuggestions(ctx, userID, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range suggestions {
+		suggestion := &suggestions[i]
+		if suggestion.SharedTagCount > 0 {
+			tags, err := s.repo.ListSharedTags(ctx, userID, suggestion.ID, 2)
+			if err == nil {
+				suggestion.SharedTags = tags
+			}
+			suggestion.Reason = "Shared tags"
+		} else if suggestion.ActivityCount > 0 {
+			suggestion.Reason = "Active recently"
+		} else {
+			suggestion.Reason = "New to Freemind"
+		}
+	}
+
+	return suggestions, nil
+}
