@@ -20,6 +20,10 @@ type NotificationSender interface {
 	NotifyMentionInCodeQuestion(ctx context.Context, actorID, questionID int, rawBody string) error
 }
 
+type reactionRequest struct {
+	Type string `json:"type" binding:"required"`
+}
+
 func NewHandler(service *Service, notifier NotificationSender) *Handler {
 	return &Handler{service: service, notifier: notifier}
 }
@@ -101,6 +105,39 @@ func (h *Handler) ToggleSave(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, gin.H{"saved": saved})
+}
+
+func (h *Handler) React(c *gin.Context) {
+	entryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid entry ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	var req reactionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	reactions, userReaction, err := h.service.ToggleReaction(c.Request.Context(), entryID, userID, req.Type)
+	if err != nil {
+		switch {
+		case err == ErrEntryNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": "Entry not found"})
+		case errors.Is(err, ErrInvalidInput):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reaction"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update reaction"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"reactions":     reactions,
+		"user_reaction": userReaction,
+	})
 }
 
 func (h *Handler) ListSavedEntries(c *gin.Context) {

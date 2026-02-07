@@ -25,6 +25,8 @@ type CodeEntry struct {
 	Tags           []string    `json:"tags,omitempty"`
 	Blocks         []CodeBlock `json:"blocks,omitempty"`
 	Saved          bool        `json:"saved"`
+	Reactions      Reactions   `json:"reactions"`
+	UserReaction   string      `json:"user_reaction"`
 	CreatedAt      time.Time   `json:"created_at"`
 	UpdatedAt      time.Time   `json:"updated_at"`
 }
@@ -40,8 +42,16 @@ type CodeEntrySummary struct {
 	Excerpt        string    `json:"excerpt"`
 	Tags           []string  `json:"tags,omitempty"`
 	Saved          bool      `json:"saved"`
+	Reactions      Reactions `json:"reactions"`
+	UserReaction   string    `json:"user_reaction"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
+}
+
+type Reactions struct {
+	Helpful   int `json:"helpful"`
+	Inspiring int `json:"inspiring"`
+	TriedIt   int `json:"tried_it"`
 }
 
 type CodeBlock struct {

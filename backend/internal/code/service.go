@@ -171,6 +171,54 @@ func (s *Service) GetEntryDetail(ctx context.Context, entryID, userID int) (*Cod
 	return entry, nil
 }
 
+func (s *Service) ToggleReaction(ctx context.Context, entryID, userID int, reactionType string) (Reactions, string, error) {
+	if !isValidReaction(reactionType) {
+		return Reactions{}, "", ErrInvalidInput
+	}
+
+	exists, err := s.repo.EntryExists(ctx, entryID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+	if !exists {
+		return Reactions{}, "", ErrEntryNotFound
+	}
+
+	current, err := s.repo.GetReaction(ctx, entryID, userID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+
+	var userReaction string
+	if current == reactionType {
+		if err := s.repo.DeleteReaction(ctx, entryID, userID); err != nil {
+			return Reactions{}, "", err
+		}
+		userReaction = ""
+	} else {
+		if err := s.repo.UpsertReaction(ctx, entryID, userID, reactionType); err != nil {
+			return Reactions{}, "", err
+		}
+		userReaction = reactionType
+	}
+
+	counts, err := s.repo.GetReactionCounts(ctx, entryID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+
+	return counts, userReaction, nil
+}
+
+func isValidReaction(value string) bool {
+	switch strings.TrimSpace(value) {
+	case "helpful", "inspiring", "tried_it":
+		return true
+	default:
+		return false
+	}
+}
+
 func (s *Service) ToggleSave(ctx context.Context, entryID, userID int) (bool, error) {
 	exists, err := s.repo.EntryExists(ctx, entryID)
 	if err != nil {

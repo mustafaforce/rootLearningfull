@@ -62,17 +62,23 @@ func (r *Repository) IsEntryOwner(ctx context.Context, entryID, userID int) (boo
 func (r *Repository) GetEntryByID(ctx context.Context, entryID, userID int) (*CodeEntry, error) {
 	query := `SELECT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''), e.body_html,
 			  EXISTS(SELECT 1 FROM code_entry_saves ces WHERE ces.entry_id = e.id AND ces.user_id = ?) AS saved,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'helpful') AS helpful_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'inspiring') AS inspiring_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'tried_it') AS tried_it_count,
+			  (SELECT cer.reaction_type FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.user_id = ? LIMIT 1) AS user_reaction,
 			  e.created_at, e.updated_at
 		  FROM code_entries e
 		  JOIN users u ON u.id = e.owner_user_id
 		  WHERE e.id = ?`
-	row := r.db.QueryRowContext(ctx, query, userID, entryID)
+	row := r.db.QueryRowContext(ctx, query, userID, userID, entryID)
 
 	var entry CodeEntry
-	err := row.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.BodyHTML, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
+	var userReaction sql.NullString
+	err := row.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.BodyHTML, &entry.Saved, &entry.Reactions.Helpful, &entry.Reactions.Inspiring, &entry.Reactions.TriedIt, &userReaction, &entry.CreatedAt, &entry.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
+	entry.UserReaction = userReaction.String
 	return &entry, nil
 }
 
@@ -80,12 +86,16 @@ func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag s
 	baseQuery := `SELECT DISTINCT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''),
 			  SUBSTRING(e.body_html, 1, 220) AS excerpt,
 			  EXISTS(SELECT 1 FROM code_entry_saves ces WHERE ces.entry_id = e.id AND ces.user_id = ?) AS saved,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'helpful') AS helpful_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'inspiring') AS inspiring_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'tried_it') AS tried_it_count,
+			  (SELECT cer.reaction_type FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.user_id = ? LIMIT 1) AS user_reaction,
 			  e.created_at, e.updated_at
 		  FROM code_entries e
 		  JOIN users u ON u.id = e.owner_user_id`
 
 	conditions := []string{}
-	args := []interface{}{userID}
+	args := []interface{}{userID, userID}
 
 	if strings.TrimSpace(string(entryType)) != "" {
 		conditions = append(conditions, "e.type = ?")
@@ -115,10 +125,12 @@ func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag s
 	var entries []CodeEntrySummary
 	for rows.Next() {
 		var entry CodeEntrySummary
-		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
+		var userReaction sql.NullString
+		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.Reactions.Helpful, &entry.Reactions.Inspiring, &entry.Reactions.TriedIt, &userReaction, &entry.CreatedAt, &entry.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
+		entry.UserReaction = userReaction.String
 		entries = append(entries, entry)
 	}
 	return entries, nil
@@ -128,6 +140,10 @@ func (r *Repository) ListSavedEntries(ctx context.Context, userID, limit, offset
 	query := `SELECT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''),
 			  SUBSTRING(e.body_html, 1, 220) AS excerpt,
 			  TRUE AS saved,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'helpful') AS helpful_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'inspiring') AS inspiring_count,
+			  (SELECT COUNT(*) FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.reaction_type = 'tried_it') AS tried_it_count,
+			  (SELECT cer.reaction_type FROM code_entry_reactions cer WHERE cer.entry_id = e.id AND cer.user_id = ? LIMIT 1) AS user_reaction,
 			  e.created_at, e.updated_at
 		  FROM code_entry_saves ces
 		  JOIN code_entries e ON e.id = ces.entry_id
@@ -136,7 +152,7 @@ func (r *Repository) ListSavedEntries(ctx context.Context, userID, limit, offset
 		  ORDER BY ces.created_at DESC
 		  LIMIT ? OFFSET ?`
 
-	rows, err := r.db.QueryContext(ctx, query, userID, limit, offset)
+	rows, err := r.db.QueryContext(ctx, query, userID, userID, limit, offset)
 	if err != nil {
 		return nil, err
 	}
@@ -145,13 +161,56 @@ func (r *Repository) ListSavedEntries(ctx context.Context, userID, limit, offset
 	var entries []CodeEntrySummary
 	for rows.Next() {
 		var entry CodeEntrySummary
-		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
+		var userReaction sql.NullString
+		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.Reactions.Helpful, &entry.Reactions.Inspiring, &entry.Reactions.TriedIt, &userReaction, &entry.CreatedAt, &entry.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
+		entry.UserReaction = userReaction.String
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+func (r *Repository) GetReaction(ctx context.Context, entryID, userID int) (string, error) {
+	var reaction sql.NullString
+	err := r.db.QueryRowContext(ctx, "SELECT reaction_type FROM code_entry_reactions WHERE entry_id = ? AND user_id = ?", entryID, userID).Scan(&reaction)
+	if err == sql.ErrNoRows {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	return reaction.String, nil
+}
+
+func (r *Repository) UpsertReaction(ctx context.Context, entryID, userID int, reactionType string) error {
+	query := `INSERT INTO code_entry_reactions (entry_id, user_id, reaction_type)
+			  VALUES (?, ?, ?)
+			  ON DUPLICATE KEY UPDATE reaction_type = VALUES(reaction_type), updated_at = CURRENT_TIMESTAMP`
+	_, err := r.db.ExecContext(ctx, query, entryID, userID, reactionType)
+	return err
+}
+
+func (r *Repository) DeleteReaction(ctx context.Context, entryID, userID int) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM code_entry_reactions WHERE entry_id = ? AND user_id = ?", entryID, userID)
+	return err
+}
+
+func (r *Repository) GetReactionCounts(ctx context.Context, entryID int) (Reactions, error) {
+	query := `SELECT
+			  COALESCE(SUM(CASE WHEN reaction_type = 'helpful' THEN 1 ELSE 0 END), 0) AS helpful_count,
+			  COALESCE(SUM(CASE WHEN reaction_type = 'inspiring' THEN 1 ELSE 0 END), 0) AS inspiring_count,
+			  COALESCE(SUM(CASE WHEN reaction_type = 'tried_it' THEN 1 ELSE 0 END), 0) AS tried_it_count
+			  FROM code_entry_reactions
+			  WHERE entry_id = ?`
+
+	var counts Reactions
+	err := r.db.QueryRowContext(ctx, query, entryID).Scan(&counts.Helpful, &counts.Inspiring, &counts.TriedIt)
+	if err != nil {
+		return Reactions{}, err
+	}
+	return counts, nil
 }
 
 func (r *Repository) HasSave(ctx context.Context, entryID, userID int) (bool, error) {

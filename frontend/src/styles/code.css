@@ -274,6 +274,10 @@
   flex-wrap: wrap;
 }
 
+.code-reaction-bar {
+  margin: 0.75rem 0 0.5rem;
+}
+
 .code-detail-tags {
   display: flex;
   flex-wrap: wrap;

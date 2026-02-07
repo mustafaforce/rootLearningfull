@@ -6,6 +6,12 @@ import { api } from '../../../lib/api';
 import { useToast } from '../../../components/ui/ToastProvider';
 import { useUser } from '../../../lib/UserContext';
 
+const reactionOptions = [
+    { id: 'helpful', label: 'Helpful' },
+    { id: 'inspiring', label: 'Inspiring' },
+    { id: 'tried_it', label: 'Tried it' }
+];
+
 const BlogDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
@@ -15,6 +21,7 @@ const BlogDetailPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [coverError, setCoverError] = useState(false);
+    const [reacting, setReacting] = useState('');
 
     useEffect(() => {
         const fetchBlog = async () => {
@@ -57,6 +64,22 @@ const BlogDetailPage = () => {
         }
     };
 
+    const handleReaction = async (reactionType) => {
+        if (!blog || reacting) return;
+        setReacting(reactionType);
+        try {
+            const result = await api.post(`/blogs/${blog.id}/reactions`, { type: reactionType }, token);
+            setBlog((prev) => (prev
+                ? { ...prev, reactions: result?.reactions || prev.reactions, user_reaction: result?.user_reaction || '' }
+                : prev
+            ));
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setReacting('');
+        }
+    };
+
     if (loading) {
         return (
             <Layout contentClassName="main-content--full">
@@ -86,6 +109,7 @@ const BlogDetailPage = () => {
     }
 
     const isOwner = currentUser?.id === blog.owner_user_id;
+    const reactions = blog.reactions || { helpful: 0, inspiring: 0, tried_it: 0 };
 
     return (
         <Layout contentClassName="main-content--full">
@@ -122,6 +146,20 @@ const BlogDetailPage = () => {
                         <div className="blog-detail-meta">
                             <span>{blog.owner_name || 'Unknown'}</span>
                             <span>{formatDate(blog.created_at)}</span>
+                        </div>
+                        <div className="reaction-bar blog-reaction-bar">
+                            {reactionOptions.map((option) => (
+                                <button
+                                    key={option.id}
+                                    type="button"
+                                    className={`reaction-chip${blog.user_reaction === option.id ? ' is-active' : ''}`}
+                                    onClick={() => handleReaction(option.id)}
+                                    disabled={reacting === option.id}
+                                >
+                                    {option.label}
+                                    <span className="reaction-chip-count">{reactions[option.id]}</span>
+                                </button>
+                            ))}
                         </div>
                         {blog.links && blog.links.length > 0 && (
                             <div className="blog-detail-links">

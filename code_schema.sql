@@ -50,6 +50,19 @@ CREATE TABLE IF NOT EXISTS code_entry_saves (
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS code_entry_reactions (
+    entry_id INT NOT NULL,
+    user_id INT NOT NULL,
+    reaction_type ENUM('helpful','inspiring','tried_it') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (entry_id, user_id),
+    INDEX idx_code_entry_reactions_entry (entry_id, reaction_type),
+    INDEX idx_code_entry_reactions_user (user_id),
+    FOREIGN KEY (entry_id) REFERENCES code_entries(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS code_questions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     owner_user_id INT NOT NULL,

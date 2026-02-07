@@ -326,6 +326,10 @@
   margin-top: 0.6rem;
 }
 
+.blog-reaction-bar {
+  margin-top: 0.85rem;
+}
+
 .blog-detail-links {
   display: flex;
   flex-wrap: wrap;

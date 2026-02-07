@@ -1520,14 +1520,16 @@
 }
 
 .feed-inline-suggestion-row {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
 }
 
-.feed-inline-suggestion-row .btn {
+.feed-inline-suggestion-row .btn,
+.feed-suggestion-action {
   width: auto;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
@@ -1580,7 +1582,7 @@
 
 @media (max-width: 640px) {
   .feed-inline-suggestion-row {
-    flex-direction: column;
+    grid-template-columns: 1fr;
     align-items: stretch;
   }
 

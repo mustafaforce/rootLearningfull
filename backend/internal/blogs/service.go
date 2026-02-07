@@ -106,7 +106,7 @@ func (s *Service) UpdateBlog(ctx context.Context, userID, blogID int, req Update
 		return nil, err
 	}
 
-	updated, err := s.repo.GetByID(ctx, blogID)
+	updated, err := s.repo.GetByID(ctx, blogID, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -134,16 +134,16 @@ func (s *Service) DeleteBlog(ctx context.Context, userID, blogID int) error {
 	return s.repo.Delete(ctx, blogID)
 }
 
-func (s *Service) GetBlogs(ctx context.Context, limit, offset int, query string, ownerID int) ([]BlogSummary, error) {
-	return s.repo.List(ctx, limit, offset, query, ownerID)
+func (s *Service) GetBlogs(ctx context.Context, limit, offset int, query string, ownerID int, userID int) ([]BlogSummary, error) {
+	return s.repo.List(ctx, limit, offset, query, ownerID, userID)
 }
 
 func (s *Service) GetFollowingBlogs(ctx context.Context, userID, limit, offset int) ([]BlogSummary, error) {
 	return s.repo.ListFollowing(ctx, userID, limit, offset)
 }
 
-func (s *Service) GetBlogDetail(ctx context.Context, blogID int) (*Blog, error) {
-	blog, err := s.repo.GetByID(ctx, blogID)
+func (s *Service) GetBlogDetail(ctx context.Context, blogID, userID int) (*Blog, error) {
+	blog, err := s.repo.GetByID(ctx, blogID, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrBlogNotFound
@@ -156,6 +156,54 @@ func (s *Service) GetBlogDetail(ctx context.Context, blogID int) (*Blog, error) 
 	}
 	blog.Links = links
 	return blog, nil
+}
+
+func (s *Service) ToggleReaction(ctx context.Context, blogID, userID int, reactionType string) (Reactions, string, error) {
+	if !isValidReaction(reactionType) {
+		return Reactions{}, "", ErrInvalidInput
+	}
+
+	exists, err := s.repo.BlogExists(ctx, blogID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+	if !exists {
+		return Reactions{}, "", ErrBlogNotFound
+	}
+
+	current, err := s.repo.GetReaction(ctx, blogID, userID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+
+	var userReaction string
+	if current == reactionType {
+		if err := s.repo.DeleteReaction(ctx, blogID, userID); err != nil {
+			return Reactions{}, "", err
+		}
+		userReaction = ""
+	} else {
+		if err := s.repo.UpsertReaction(ctx, blogID, userID, reactionType); err != nil {
+			return Reactions{}, "", err
+		}
+		userReaction = reactionType
+	}
+
+	counts, err := s.repo.GetReactionCounts(ctx, blogID)
+	if err != nil {
+		return Reactions{}, "", err
+	}
+
+	return counts, userReaction, nil
+}
+
+func isValidReaction(value string) bool {
+	switch strings.TrimSpace(value) {
+	case "helpful", "inspiring", "tried_it":
+		return true
+	default:
+		return false
+	}
 }
 
 func (s *Service) ensureUniqueSlug(ctx context.Context, base string, excludeID int) (string, error) {

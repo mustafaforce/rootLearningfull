@@ -56,9 +56,9 @@ func (h *Handler) List(c *gin.Context) {
 	query := strings.TrimSpace(c.Query("q"))
 	ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
 
-	_, _ = middleware.OptionalUserID(c)
+	userID, _ := middleware.OptionalUserID(c)
 
-	blogs, err := h.service.GetBlogs(c.Request.Context(), limit, offset, query, ownerID)
+	blogs, err := h.service.GetBlogs(c.Request.Context(), limit, offset, query, ownerID, userID)
 	if err != nil {
 		log.Printf("blogs list error: %v", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch blogs"})
@@ -90,9 +90,9 @@ func (h *Handler) GetByID(c *gin.Context) {
 		return
 	}
 
-	_, _ = middleware.OptionalUserID(c)
+	userID, _ := middleware.OptionalUserID(c)
 
-	blog, err := h.service.GetBlogDetail(c.Request.Context(), id)
+	blog, err := h.service.GetBlogDetail(c.Request.Context(), id, userID)
 	if err != nil {
 		if err == ErrBlogNotFound {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Blog not found"})
@@ -103,6 +103,43 @@ func (h *Handler) GetByID(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, blog)
+}
+
+type reactionRequest struct {
+	Type string `json:"type" binding:"required"`
+}
+
+func (h *Handler) React(c *gin.Context) {
+	blogID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid blog ID"})
+		return
+	}
+
+	userID := c.MustGet("user_id").(int)
+	var req reactionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	reactions, userReaction, err := h.service.ToggleReaction(c.Request.Context(), blogID, userID, req.Type)
+	if err != nil {
+		switch {
+		case err == ErrBlogNotFound:
+			c.JSON(http.StatusNotFound, gin.H{"error": "Blog not found"})
+		case errors.Is(err, ErrInvalidInput):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid reaction"})
+		default:
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update reaction"})
+		}
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"reactions":     reactions,
+		"user_reaction": userReaction,
+	})
 }
 
 func (h *Handler) Update(c *gin.Context) {

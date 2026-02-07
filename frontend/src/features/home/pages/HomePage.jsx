@@ -10,6 +10,8 @@ import { api } from '../../../lib/api';
 import { useUser } from '../../../lib/UserContext';
 
 const HomePage = () => {
+    const suggestionPauseKey = 'follow_suggestions_paused_until';
+    const suggestionCooldownMs = 1000 * 60 * 60 * 24;
     const [posts, setPosts] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
@@ -50,7 +52,11 @@ const HomePage = () => {
     const [suggestionsLoading, setSuggestionsLoading] = useState(false);
     const [suggestionsError, setSuggestionsError] = useState('');
     const [suggestionsActionId, setSuggestionsActionId] = useState(null);
-    const [suggestionsPaused, setSuggestionsPaused] = useState(false);
+    const [suggestionsPaused, setSuggestionsPaused] = useState(() => {
+        if (typeof window === 'undefined') return false;
+        const stored = Number(localStorage.getItem(suggestionPauseKey) || 0);
+        return Number.isFinite(stored) && Date.now() < stored;
+    });
     const [onboardingDismissed, setOnboardingDismissed] = useState(() => localStorage.getItem('onboarding_dismissed') === '1');
     const cacheKey = 'home_state_v1';
     const seenKey = 'home_seen_posts_v1';
@@ -162,7 +168,7 @@ const HomePage = () => {
     }, [token]);
 
     useEffect(() => {
-        if (!token) {
+        if (!token || suggestionsPaused) {
             setFollowSuggestions([]);
             setSuggestionsLoading(false);
             setSuggestionsError('');
@@ -182,7 +188,7 @@ const HomePage = () => {
             .finally(() => {
                 setSuggestionsLoading(false);
             });
-    }, [token]);
+    }, [suggestionsPaused, token]);
 
     useEffect(() => {
         setResumeCoverError(false);
@@ -439,7 +445,9 @@ const HomePage = () => {
         setSuggestionsActionId(targetId);
         try {
             await api.post(`/users/${targetId}/follow`, {}, token);
-            setFollowSuggestions((prev) => prev.filter((item) => item.id !== targetId));
+            const pauseUntil = Date.now() + suggestionCooldownMs;
+            localStorage.setItem(suggestionPauseKey, String(pauseUntil));
+            setFollowSuggestions([]);
             setSuggestionsPaused(true);
         } catch (err) {
             setSuggestionsError(err.message);
@@ -992,6 +1000,7 @@ const HomePage = () => {
                                                             type="button"
                                                             size="sm"
                                                             variant="secondary"
+                                                            className="feed-suggestion-action"
                                                             onClick={() => handleSuggestionFollow(suggestion.id)}
                                                             disabled={suggestionsActionId === suggestion.id}
                                                         >

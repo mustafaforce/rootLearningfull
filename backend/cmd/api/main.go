@@ -175,6 +175,7 @@ func main() {
 			blogsGroup.GET("/:id", blogHandler.GetByID)
 			blogsGroup.POST("", middleware.AuthMiddleware(), blogHandler.Create)
 			blogsGroup.PUT("/:id", middleware.AuthMiddleware(), blogHandler.Update)
+			blogsGroup.POST("/:id/reactions", middleware.AuthMiddleware(), blogHandler.React)
 			blogsGroup.DELETE("/:id", middleware.AuthMiddleware(), blogHandler.Delete)
 		}
 
@@ -190,6 +191,7 @@ func main() {
 				entriesGroup.GET("/:id", codeHandler.GetEntry)
 				entriesGroup.PUT("/:id", codeHandler.UpdateEntry)
 				entriesGroup.POST("/:id/save", codeHandler.ToggleSave)
+				entriesGroup.POST("/:id/reactions", codeHandler.React)
 				entriesGroup.DELETE("/:id", codeHandler.DeleteEntry)
 			}
 

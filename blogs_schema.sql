@@ -27,3 +27,16 @@ CREATE TABLE IF NOT EXISTS blog_links (
     INDEX idx_blog_links_blog (blog_id),
     FOREIGN KEY (blog_id) REFERENCES blogs(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS blog_reactions (
+    blog_id INT NOT NULL,
+    user_id INT NOT NULL,
+    reaction_type ENUM('helpful','inspiring','tried_it') NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (blog_id, user_id),
+    INDEX idx_blog_reactions_blog (blog_id, reaction_type),
+    INDEX idx_blog_reactions_user (user_id),
+    FOREIGN KEY (blog_id) REFERENCES blogs(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

@@ -16,6 +16,8 @@ type Blog struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 	Links          []BlogLink `json:"links,omitempty"`
+	Reactions      Reactions  `json:"reactions"`
+	UserReaction   string     `json:"user_reaction"`
 }
 
 type BlogSummary struct {
@@ -30,6 +32,14 @@ type BlogSummary struct {
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
+	Reactions      Reactions `json:"reactions"`
+	UserReaction   string    `json:"user_reaction"`
+}
+
+type Reactions struct {
+	Helpful   int `json:"helpful"`
+	Inspiring int `json:"inspiring"`
+	TriedIt   int `json:"tried_it"`
 }
 
 type BlogLink struct {

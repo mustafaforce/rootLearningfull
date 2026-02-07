@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
+import { useToast } from '../../../components/ui/ToastProvider';
 import { useUser } from '../../../lib/UserContext';
 
 const typeLabels = {
@@ -13,14 +14,22 @@ const typeLabels = {
     peer_review: 'Peer Review'
 };
 
+const reactionOptions = [
+    { id: 'helpful', label: 'Helpful' },
+    { id: 'inspiring', label: 'Inspiring' },
+    { id: 'tried_it', label: 'Tried it' }
+];
+
 const CodeDetailPage = () => {
     const { id } = useParams();
     const navigate = useNavigate();
     const { token } = useUser();
+    const { notify } = useToast();
     const [entry, setEntry] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(false);
+    const [reacting, setReacting] = useState('');
 
     useEffect(() => {
         const fetchEntry = async () => {
@@ -75,6 +84,24 @@ const CodeDetailPage = () => {
         }
     };
 
+    const handleReaction = async (reactionType) => {
+        if (!entry || reacting) return;
+        setReacting(reactionType);
+        try {
+            const result = await api.post(`/code/entries/${entry.id}/reactions`, { type: reactionType }, token);
+            setEntry((prev) => (prev
+                ? { ...prev, reactions: result?.reactions || prev.reactions, user_reaction: result?.user_reaction || '' }
+                : prev
+            ));
+        } catch (err) {
+            notify(err.message, { type: 'error' });
+        } finally {
+            setReacting('');
+        }
+    };
+
+    const reactions = entry.reactions || { helpful: 0, inspiring: 0, tried_it: 0 };
+
     return (
         <Layout contentClassName="main-content--full">
             <div className="code-detail">
@@ -104,6 +131,21 @@ const CodeDetailPage = () => {
                             ))}
                         </div>
                     )}
+                </div>
+
+                <div className="reaction-bar code-reaction-bar">
+                    {reactionOptions.map((option) => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            className={`reaction-chip${entry.user_reaction === option.id ? ' is-active' : ''}`}
+                            onClick={() => handleReaction(option.id)}
+                            disabled={reacting === option.id}
+                        >
+                            {option.label}
+                            <span className="reaction-chip-count">{reactions[option.id]}</span>
+                        </button>
+                    ))}
                 </div>
 
                 {entry.summary && (
