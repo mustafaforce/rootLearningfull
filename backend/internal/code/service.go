@@ -139,8 +139,8 @@ func (s *Service) DeleteEntry(ctx context.Context, userID, entryID int) error {
 	return s.repo.DeleteEntry(ctx, entryID)
 }
 
-func (s *Service) GetEntryList(ctx context.Context, entryType EntryType, tag string, limit, offset, userID int) ([]CodeEntrySummary, error) {
-	entries, err := s.repo.ListEntries(ctx, entryType, tag, limit, offset, userID)
+func (s *Service) GetEntryList(ctx context.Context, entryType EntryType, tag string, ownerID, limit, offset, userID int) ([]CodeEntrySummary, error) {
+    entries, err := s.repo.ListEntries(ctx, entryType, tag, ownerID, limit, offset, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -354,8 +354,8 @@ func (s *Service) DeleteQuestion(ctx context.Context, userID, questionID int) er
 	return s.repo.DeleteQuestion(ctx, questionID)
 }
 
-func (s *Service) ListQuestions(ctx context.Context, tag string, limit, offset int) ([]CodeQuestion, error) {
-	questions, err := s.repo.ListQuestions(ctx, tag, limit, offset)
+func (s *Service) ListQuestions(ctx context.Context, tag string, ownerID, limit, offset int) ([]CodeQuestion, error) {
+    questions, err := s.repo.ListQuestions(ctx, tag, ownerID, limit, offset)
 	if err != nil {
 		return nil, err
 	}

@@ -407,6 +407,60 @@
   border-top: 1px solid var(--border);
 }
 
+.profile-creator-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.creator-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.creator-tab {
+  padding: 0.35rem 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted-foreground);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  transition: background var(--transition-fast), border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.creator-tab:hover {
+  border-color: var(--brand-600);
+  color: var(--foreground);
+}
+
+.creator-tab.active {
+  background: var(--brand-solid);
+  color: var(--brand-contrast);
+  border-color: transparent;
+}
+
+.creator-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.creator-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.creator-load-more {
+  display: flex;
+  justify-content: center;
+}
+
 .shared-races-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

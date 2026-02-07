@@ -29,13 +29,14 @@ func NewHandler(service *Service, notifier NotificationSender) *Handler {
 }
 
 func (h *Handler) ListEntries(c *gin.Context) {
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
-	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
-	typeValue := EntryType(strings.TrimSpace(c.Query("type")))
-	tag := strings.TrimSpace(c.Query("tag"))
-	userID := c.MustGet("user_id").(int)
+    limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+    offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+    typeValue := EntryType(strings.TrimSpace(c.Query("type")))
+    tag := strings.TrimSpace(c.Query("tag"))
+    ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
+    userID := c.MustGet("user_id").(int)
 
-	entries, err := h.service.GetEntryList(c.Request.Context(), typeValue, tag, limit, offset, userID)
+    entries, err := h.service.GetEntryList(c.Request.Context(), typeValue, tag, ownerID, limit, offset, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch entries"})
 		return
@@ -209,11 +210,12 @@ func (h *Handler) DeleteEntry(c *gin.Context) {
 }
 
 func (h *Handler) ListQuestions(c *gin.Context) {
-	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
-	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
-	tag := strings.TrimSpace(c.Query("tag"))
+    limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+    offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+    tag := strings.TrimSpace(c.Query("tag"))
+    ownerID, _ := strconv.Atoi(c.DefaultQuery("owner_id", "0"))
 
-	questions, err := h.service.ListQuestions(c.Request.Context(), tag, limit, offset)
+    questions, err := h.service.ListQuestions(c.Request.Context(), tag, ownerID, limit, offset)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch questions"})
 		return

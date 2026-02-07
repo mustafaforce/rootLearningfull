@@ -82,7 +82,7 @@ func (r *Repository) GetEntryByID(ctx context.Context, entryID, userID int) (*Co
 	return &entry, nil
 }
 
-func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag string, limit, offset, userID int) ([]CodeEntrySummary, error) {
+func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag string, ownerID, limit, offset, userID int) ([]CodeEntrySummary, error) {
 	baseQuery := `SELECT DISTINCT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''),
 			  SUBSTRING(e.body_html, 1, 220) AS excerpt,
 			  EXISTS(SELECT 1 FROM code_entry_saves ces WHERE ces.entry_id = e.id AND ces.user_id = ?) AS saved,
@@ -107,6 +107,11 @@ func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag s
 		baseQuery += " JOIN code_entry_tags et ON et.entry_id = e.id JOIN code_tags t ON t.id = et.tag_id"
 		conditions = append(conditions, "t.label = ?")
 		args = append(args, normalizedTag)
+	}
+
+	if ownerID > 0 {
+		conditions = append(conditions, "e.owner_user_id = ?")
+		args = append(args, ownerID)
 	}
 
 	if len(conditions) > 0 {
@@ -450,7 +455,7 @@ func (r *Repository) GetQuestionByID(ctx context.Context, questionID int) (*Code
 	return &question, nil
 }
 
-func (r *Repository) ListQuestions(ctx context.Context, tag string, limit, offset int) ([]CodeQuestion, error) {
+func (r *Repository) ListQuestions(ctx context.Context, tag string, ownerID, limit, offset int) ([]CodeQuestion, error) {
 	baseQuery := `SELECT DISTINCT q.id, q.owner_user_id, u.name, u.avatar_url, q.title, q.body_html,
 			  (SELECT COUNT(*) FROM code_answers a WHERE a.question_id = q.id) AS answer_count,
 			  q.created_at, q.updated_at
@@ -465,6 +470,11 @@ func (r *Repository) ListQuestions(ctx context.Context, tag string, limit, offse
 		baseQuery += " JOIN code_question_tags qt ON qt.question_id = q.id JOIN code_tags t ON t.id = qt.tag_id"
 		conditions = append(conditions, "t.label = ?")
 		args = append(args, normalizedTag)
+	}
+
+	if ownerID > 0 {
+		conditions = append(conditions, "q.owner_user_id = ?")
+		args = append(args, ownerID)
 	}
 
 	if len(conditions) > 0 {
