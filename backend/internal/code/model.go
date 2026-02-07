@@ -24,6 +24,7 @@ type CodeEntry struct {
 	BodyHTML       string      `json:"body_html"`
 	Tags           []string    `json:"tags,omitempty"`
 	Blocks         []CodeBlock `json:"blocks,omitempty"`
+	Saved          bool        `json:"saved"`
 	CreatedAt      time.Time   `json:"created_at"`
 	UpdatedAt      time.Time   `json:"updated_at"`
 }
@@ -38,6 +39,7 @@ type CodeEntrySummary struct {
 	Summary        string    `json:"summary"`
 	Excerpt        string    `json:"excerpt"`
 	Tags           []string  `json:"tags,omitempty"`
+	Saved          bool      `json:"saved"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
 }

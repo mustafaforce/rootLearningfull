@@ -184,9 +184,11 @@ func main() {
 			entriesGroup := codeGroup.Group("/entries")
 			{
 				entriesGroup.GET("", codeHandler.ListEntries)
+				entriesGroup.GET("/saved", codeHandler.ListSavedEntries)
 				entriesGroup.POST("", codeHandler.CreateEntry)
 				entriesGroup.GET("/:id", codeHandler.GetEntry)
 				entriesGroup.PUT("/:id", codeHandler.UpdateEntry)
+				entriesGroup.POST("/:id/save", codeHandler.ToggleSave)
 				entriesGroup.DELETE("/:id", codeHandler.DeleteEntry)
 			}
 

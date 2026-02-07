@@ -29,8 +29,9 @@ func (h *Handler) ListEntries(c *gin.Context) {
 	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
 	typeValue := EntryType(strings.TrimSpace(c.Query("type")))
 	tag := strings.TrimSpace(c.Query("tag"))
+	userID := c.MustGet("user_id").(int)
 
-	entries, err := h.service.GetEntryList(c.Request.Context(), typeValue, tag, limit, offset)
+	entries, err := h.service.GetEntryList(c.Request.Context(), typeValue, tag, limit, offset, userID)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch entries"})
 		return
@@ -67,8 +68,9 @@ func (h *Handler) GetEntry(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid entry ID"})
 		return
 	}
+	userID := c.MustGet("user_id").(int)
 
-	entry, err := h.service.GetEntryDetail(c.Request.Context(), entryID)
+	entry, err := h.service.GetEntryDetail(c.Request.Context(), entryID, userID)
 	if err != nil {
 		if err == ErrEntryNotFound {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Entry not found"})
@@ -78,6 +80,40 @@ func (h *Handler) GetEntry(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, entry)
+}
+
+func (h *Handler) ToggleSave(c *gin.Context) {
+	entryID, err := strconv.Atoi(c.Param("id"))
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid entry ID"})
+		return
+	}
+	userID := c.MustGet("user_id").(int)
+
+	saved, err := h.service.ToggleSave(c.Request.Context(), entryID, userID)
+	if err != nil {
+		if err == ErrEntryNotFound {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Entry not found"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to update save"})
+		return
+	}
+
+	c.JSON(http.StatusOK, gin.H{"saved": saved})
+}
+
+func (h *Handler) ListSavedEntries(c *gin.Context) {
+	limit, _ := strconv.Atoi(c.DefaultQuery("limit", "20"))
+	offset, _ := strconv.Atoi(c.DefaultQuery("offset", "0"))
+	userID := c.MustGet("user_id").(int)
+
+	entries, err := h.service.GetSavedEntries(c.Request.Context(), userID, limit, offset)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Failed to fetch saved entries"})
+		return
+	}
+	c.JSON(http.StatusOK, entries)
 }
 
 func (h *Handler) UpdateEntry(c *gin.Context) {

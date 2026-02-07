@@ -17,6 +17,7 @@ import CodeDetailPage from './features/code/pages/CodeDetailPage';
 import CodeCreatePage from './features/code/pages/CodeCreatePage';
 import CodeQuestionsPage from './features/code/pages/CodeQuestionsPage';
 import CodeQuestionDetailPage from './features/code/pages/CodeQuestionDetailPage';
+import CodeSavedPage from './features/code/pages/CodeSavedPage';
 import EpisodeDetailPage from './features/episodes/pages/EpisodeDetailPage';
 import ProfilePage from './features/users/pages/ProfilePage';
 import UserProfilePage from './features/users/pages/UserProfilePage';
@@ -171,6 +172,14 @@ function App() {
               element={
                 <ProtectedRoute>
                   <CodeQuestionDetailPage />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/code/saved"
+              element={
+                <ProtectedRoute>
+                  <CodeSavedPage />
                 </ProtectedRoute>
               }
             />

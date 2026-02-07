@@ -99,6 +99,9 @@
   display: block;
   background: linear-gradient(135deg, var(--accent-glow-soft), transparent 60%);
   min-height: 160px;
+  aspect-ratio: 16 / 9;
+  max-height: 240px;
+  overflow: hidden;
 }
 
 .blog-card-cover {

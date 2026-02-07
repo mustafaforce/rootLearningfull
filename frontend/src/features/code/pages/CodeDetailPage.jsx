@@ -20,6 +20,7 @@ const CodeDetailPage = () => {
     const [entry, setEntry] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
+    const [saving, setSaving] = useState(false);
 
     useEffect(() => {
         const fetchEntry = async () => {
@@ -61,6 +62,19 @@ const CodeDetailPage = () => {
         );
     }
 
+    const handleToggleSave = async () => {
+        if (!entry || saving) return;
+        setSaving(true);
+        try {
+            const result = await api.post(`/code/entries/${entry.id}/save`, {}, token);
+            setEntry((prev) => (prev ? { ...prev, saved: Boolean(result?.saved) } : prev));
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setSaving(false);
+        }
+    };
+
     return (
         <Layout contentClassName="main-content--full">
             <div className="code-detail">
@@ -68,7 +82,12 @@ const CodeDetailPage = () => {
                     <Button type="button" variant="ghost" onClick={() => navigate(-1)}>
                         Back
                     </Button>
-                    <Link to="/code/new" className="code-detail-link">Create Code</Link>
+                    <div className="code-detail-actions">
+                        <Button type="button" variant="secondary" onClick={handleToggleSave} disabled={saving}>
+                            {entry.saved ? 'Saved' : 'Save'}
+                        </Button>
+                        <Link to="/code/new" className="code-detail-link">Create Code</Link>
+                    </div>
                 </div>
 
                 <div className="code-detail-header">

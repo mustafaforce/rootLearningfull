@@ -110,7 +110,7 @@ func (s *Service) UpdateEntry(ctx context.Context, userID, entryID int, req Code
 		return nil, err
 	}
 
-	updated, err := s.repo.GetEntryByID(ctx, entryID)
+	updated, err := s.repo.GetEntryByID(ctx, entryID, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -139,8 +139,8 @@ func (s *Service) DeleteEntry(ctx context.Context, userID, entryID int) error {
 	return s.repo.DeleteEntry(ctx, entryID)
 }
 
-func (s *Service) GetEntryList(ctx context.Context, entryType EntryType, tag string, limit, offset int) ([]CodeEntrySummary, error) {
-	entries, err := s.repo.ListEntries(ctx, entryType, tag, limit, offset)
+func (s *Service) GetEntryList(ctx context.Context, entryType EntryType, tag string, limit, offset, userID int) ([]CodeEntrySummary, error) {
+	entries, err := s.repo.ListEntries(ctx, entryType, tag, limit, offset, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -158,8 +158,8 @@ func (s *Service) GetEntryList(ctx context.Context, entryType EntryType, tag str
 	return entries, nil
 }
 
-func (s *Service) GetEntryDetail(ctx context.Context, entryID int) (*CodeEntry, error) {
-	entry, err := s.repo.GetEntryByID(ctx, entryID)
+func (s *Service) GetEntryDetail(ctx context.Context, entryID, userID int) (*CodeEntry, error) {
+	entry, err := s.repo.GetEntryByID(ctx, entryID, userID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrEntryNotFound
@@ -169,6 +169,52 @@ func (s *Service) GetEntryDetail(ctx context.Context, entryID int) (*CodeEntry, 
 	entry.Tags, _ = s.repo.ListEntryTags(ctx, entryID)
 	entry.Blocks, _ = s.repo.ListEntryBlocks(ctx, entryID)
 	return entry, nil
+}
+
+func (s *Service) ToggleSave(ctx context.Context, entryID, userID int) (bool, error) {
+	exists, err := s.repo.EntryExists(ctx, entryID)
+	if err != nil {
+		return false, err
+	}
+	if !exists {
+		return false, ErrEntryNotFound
+	}
+
+	hasSave, err := s.repo.HasSave(ctx, entryID, userID)
+	if err != nil {
+		return false, err
+	}
+
+	if hasSave {
+		if err := s.repo.RemoveSave(ctx, entryID, userID); err != nil {
+			return false, err
+		}
+		return false, nil
+	}
+
+	if err := s.repo.AddSave(ctx, entryID, userID); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+func (s *Service) GetSavedEntries(ctx context.Context, userID, limit, offset int) ([]CodeEntrySummary, error) {
+	entries, err := s.repo.ListSavedEntries(ctx, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	entryIDs := make([]int, 0, len(entries))
+	for _, entry := range entries {
+		entryIDs = append(entryIDs, entry.ID)
+	}
+	tagsMap, err := s.repo.ListEntryTagsByIDs(ctx, entryIDs)
+	if err != nil {
+		return nil, err
+	}
+	for i := range entries {
+		entries[i].Tags = tagsMap[entries[i].ID]
+	}
+	return entries, nil
 }
 
 func (s *Service) CreateQuestion(ctx context.Context, ownerID int, req CodeQuestionRequest) (*CodeQuestion, error) {

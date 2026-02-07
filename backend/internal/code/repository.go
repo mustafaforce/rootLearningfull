@@ -59,31 +59,33 @@ func (r *Repository) IsEntryOwner(ctx context.Context, entryID, userID int) (boo
 	return count > 0, err
 }
 
-func (r *Repository) GetEntryByID(ctx context.Context, entryID int) (*CodeEntry, error) {
+func (r *Repository) GetEntryByID(ctx context.Context, entryID, userID int) (*CodeEntry, error) {
 	query := `SELECT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''), e.body_html,
+			  EXISTS(SELECT 1 FROM code_entry_saves ces WHERE ces.entry_id = e.id AND ces.user_id = ?) AS saved,
 			  e.created_at, e.updated_at
 		  FROM code_entries e
 		  JOIN users u ON u.id = e.owner_user_id
 		  WHERE e.id = ?`
-	row := r.db.QueryRowContext(ctx, query, entryID)
+	row := r.db.QueryRowContext(ctx, query, userID, entryID)
 
 	var entry CodeEntry
-	err := row.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.BodyHTML, &entry.CreatedAt, &entry.UpdatedAt)
+	err := row.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.BodyHTML, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
 	return &entry, nil
 }
 
-func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag string, limit, offset int) ([]CodeEntrySummary, error) {
+func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag string, limit, offset, userID int) ([]CodeEntrySummary, error) {
 	baseQuery := `SELECT DISTINCT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''),
 			  SUBSTRING(e.body_html, 1, 220) AS excerpt,
+			  EXISTS(SELECT 1 FROM code_entry_saves ces WHERE ces.entry_id = e.id AND ces.user_id = ?) AS saved,
 			  e.created_at, e.updated_at
 		  FROM code_entries e
 		  JOIN users u ON u.id = e.owner_user_id`
 
 	conditions := []string{}
-	args := []interface{}{}
+	args := []interface{}{userID}
 
 	if strings.TrimSpace(string(entryType)) != "" {
 		conditions = append(conditions, "e.type = ?")
@@ -113,13 +115,61 @@ func (r *Repository) ListEntries(ctx context.Context, entryType EntryType, tag s
 	var entries []CodeEntrySummary
 	for rows.Next() {
 		var entry CodeEntrySummary
-		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.CreatedAt, &entry.UpdatedAt)
+		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
 		if err != nil {
 			return nil, err
 		}
 		entries = append(entries, entry)
 	}
 	return entries, nil
+}
+
+func (r *Repository) ListSavedEntries(ctx context.Context, userID, limit, offset int) ([]CodeEntrySummary, error) {
+	query := `SELECT e.id, e.owner_user_id, u.name, u.avatar_url, e.type, e.title, COALESCE(e.summary, ''),
+			  SUBSTRING(e.body_html, 1, 220) AS excerpt,
+			  TRUE AS saved,
+			  e.created_at, e.updated_at
+		  FROM code_entry_saves ces
+		  JOIN code_entries e ON e.id = ces.entry_id
+		  JOIN users u ON u.id = e.owner_user_id
+		  WHERE ces.user_id = ?
+		  ORDER BY ces.created_at DESC
+		  LIMIT ? OFFSET ?`
+
+	rows, err := r.db.QueryContext(ctx, query, userID, limit, offset)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var entries []CodeEntrySummary
+	for rows.Next() {
+		var entry CodeEntrySummary
+		err := rows.Scan(&entry.ID, &entry.OwnerUserID, &entry.OwnerName, &entry.OwnerAvatarURL, &entry.Type, &entry.Title, &entry.Summary, &entry.Excerpt, &entry.Saved, &entry.CreatedAt, &entry.UpdatedAt)
+		if err != nil {
+			return nil, err
+		}
+		entries = append(entries, entry)
+	}
+	return entries, nil
+}
+
+func (r *Repository) HasSave(ctx context.Context, entryID, userID int) (bool, error) {
+	var count int
+	err := r.db.QueryRowContext(ctx, "SELECT COUNT(*) FROM code_entry_saves WHERE entry_id = ? AND user_id = ?", entryID, userID).Scan(&count)
+	return count > 0, err
+}
+
+func (r *Repository) AddSave(ctx context.Context, entryID, userID int) error {
+	query := `INSERT INTO code_entry_saves (entry_id, user_id) VALUES (?, ?)
+			  ON DUPLICATE KEY UPDATE created_at = created_at`
+	_, err := r.db.ExecContext(ctx, query, entryID, userID)
+	return err
+}
+
+func (r *Repository) RemoveSave(ctx context.Context, entryID, userID int) error {
+	_, err := r.db.ExecContext(ctx, "DELETE FROM code_entry_saves WHERE entry_id = ? AND user_id = ?", entryID, userID)
+	return err
 }
 
 func (r *Repository) ReplaceEntryBlocks(ctx context.Context, entryID int, blocks []CodeBlockInput) error {

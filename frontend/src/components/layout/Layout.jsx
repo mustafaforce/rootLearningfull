@@ -83,6 +83,9 @@ const Layout = ({ children, sidebar, contentClassName = '' }) => {
                         <NavLink to="/code/before-zero" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
                             Before One
                         </NavLink>
+                        <NavLink to="/code/saved" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
+                            Saved Code
+                        </NavLink>
                         <NavLink to="/code/new" className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`} onClick={closeMobileNav}>
                             Create Code
                         </NavLink>

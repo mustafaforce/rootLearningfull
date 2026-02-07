@@ -40,6 +40,16 @@ CREATE TABLE IF NOT EXISTS code_entry_tags (
     FOREIGN KEY (tag_id) REFERENCES code_tags(id) ON DELETE CASCADE
 );
 
+CREATE TABLE IF NOT EXISTS code_entry_saves (
+    entry_id INT NOT NULL,
+    user_id INT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (entry_id, user_id),
+    INDEX idx_code_entry_saves_user (user_id, created_at),
+    FOREIGN KEY (entry_id) REFERENCES code_entries(id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS code_questions (
     id INT AUTO_INCREMENT PRIMARY KEY,
     owner_user_id INT NOT NULL,
