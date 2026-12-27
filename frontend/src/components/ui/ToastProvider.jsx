@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 
 const ToastContext = createContext({
     notify: () => {},
@@ -9,11 +9,11 @@ const DEFAULT_DURATION = 4000;
 export const ToastProvider = ({ children }) => {
     const [toasts, setToasts] = useState([]);
 
-    const dismiss = (id) => {
+    const dismiss = useCallback((id) => {
         setToasts((prev) => prev.filter((toast) => toast.id !== id));
-    };
+    }, []);
 
-    const notify = (message, options = {}) => {
+    const notify = useCallback((message, options = {}) => {
         const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
         const toast = {
             id,
@@ -26,9 +26,9 @@ export const ToastProvider = ({ children }) => {
         if (toast.duration > 0) {
             setTimeout(() => dismiss(id), toast.duration);
         }
-    };
+    }, [dismiss]);
 
-    const value = useMemo(() => ({ notify }), []);
+    const value = useMemo(() => ({ notify }), [notify]);
 
     return (
         <ToastContext.Provider value={value}>

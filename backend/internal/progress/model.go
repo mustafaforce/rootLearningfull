@@ -55,13 +55,13 @@ type UpdateProgressRequest struct {
 }
 
 type ResumePost struct {
-	ID              int     `json:"id"`
-	OwnerUserID     int     `json:"owner_user_id"`
-	OwnerName       string  `json:"owner_name"`
-	OwnerAvatarURL  *string `json:"owner_avatar_url"`
-	Title           string  `json:"title"`
-	CoverURL        *string `json:"cover_url"`
-	Category        string  `json:"category"`
+	ID             int     `json:"id"`
+	OwnerUserID    int     `json:"owner_user_id"`
+	OwnerName      string  `json:"owner_name"`
+	OwnerAvatarURL *string `json:"owner_avatar_url"`
+	Title          string  `json:"title"`
+	CoverURL       *string `json:"cover_url"`
+	Category       string  `json:"category"`
 }
 
 type ResumeEpisode struct {

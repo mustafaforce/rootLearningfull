@@ -67,7 +67,7 @@ const ProfilePage = () => {
             }
             lastUpdatedRef.current = data.timestamp || 0;
             return data;
-        } catch (err) {
+        } catch {
             return null;
         }
     }, [cacheKey, cacheTtlMs, currentUser?.id]);
@@ -83,7 +83,7 @@ const ProfilePage = () => {
                 formData,
                 scrollY: scrollYRef.current
             }));
-        } catch (err) {
+        } catch {
             // Ignore cache write errors (e.g., storage full).
         }
     }, [cacheKey, currentUser?.id, formData, profile]);
@@ -185,7 +185,7 @@ const ProfilePage = () => {
         try {
             new URL(value);
             return true;
-        } catch (err) {
+        } catch {
             return false;
         }
     };

@@ -11,6 +11,7 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/joho/godotenv"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -63,15 +64,16 @@ func main() {
 	}
 	defer stmtUsers.Close()
 
+	// Every seeded user can log in with this password. Development only.
+	passwordHash, err := bcrypt.GenerateFromPassword([]byte("password123"), bcrypt.DefaultCost)
+	if err != nil {
+		log.Fatal(err)
+	}
+
 	for i := 0; i < NumUsers; i++ {
 		name := fmt.Sprintf("User%d", i+1)
 		email := fmt.Sprintf("user%d_%d@example.com", i+1, rand.Intn(10000))
-		// Use a simple hash placeholder or raw string since we don't need real login for dummies strictly,
-		// but better if we can use a known hash?
-		// For simplicity, using "password123" (not hashed) - IF the backend requires bcryt, these won't be loggable via API,
-		// but they will exist in DB.
-		// If backend uses bcrypt, we'd need that lib. Assuming raw string is fine for "dummy data display".
-		password := "$2a$10$NotARealHashJustPlaceholder"
+		password := string(passwordHash)
 		bio := fmt.Sprintf("This is the bio for user %d. Loves learning!", i+1)
 		avatar := fmt.Sprintf("https://api.dicebear.com/7.x/avataaars/svg?seed=user%d", i+1)
 

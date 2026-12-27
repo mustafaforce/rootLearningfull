@@ -1,6 +1,7 @@
 package middleware
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -26,11 +27,8 @@ func AuthMiddleware() gin.HandlerFunc {
 		}
 
 		tokenString := parts[1]
-		secret := os.Getenv("JWT_SECRET")
 
-		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-			return []byte(secret), nil
-		})
+		token, err := parseToken(tokenString)
 
 		if err != nil || !token.Valid {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid or expired token"})
@@ -63,11 +61,8 @@ func OptionalUserID(c *gin.Context) (int, bool) {
 	}
 
 	tokenString := parts[1]
-	secret := os.Getenv("JWT_SECRET")
 
-	token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
-		return []byte(secret), nil
-	})
+	token, err := parseToken(tokenString)
 	if err != nil || !token.Valid {
 		return 0, false
 	}
@@ -83,4 +78,20 @@ func OptionalUserID(c *gin.Context) (int, bool) {
 	}
 
 	return int(userIDValue), true
+}
+
+const minSecretLength = 32
+
+// ValidateSecret checks that tokens cannot be forged with an empty or short key.
+func ValidateSecret() error {
+	if len(os.Getenv("JWT_SECRET")) < minSecretLength {
+		return fmt.Errorf("JWT_SECRET must be set to at least %d characters", minSecretLength)
+	}
+	return nil
+}
+
+func parseToken(tokenString string) (*jwt.Token, error) {
+	return jwt.Parse(tokenString, func(*jwt.Token) (interface{}, error) {
+		return []byte(os.Getenv("JWT_SECRET")), nil
+	}, jwt.WithValidMethods([]string{jwt.SigningMethodHS256.Alg()}))
 }

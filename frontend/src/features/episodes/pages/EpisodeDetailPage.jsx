@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import Layout from '../../../components/layout/Layout';
 import Button from '../../../components/ui/Button';
 import { api } from '../../../lib/api';
@@ -11,7 +11,6 @@ import { useUser } from '../../../lib/UserContext';
 
 const EpisodeDetailPage = () => {
     const { postId, episodeId } = useParams();
-    const navigate = useNavigate();
     const [episode, setEpisode] = useState(null);
     const [post, setPost] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -127,7 +126,7 @@ const EpisodeDetailPage = () => {
                                         Link: {(() => {
                                             try {
                                                 return new URL(episode.episode_url).hostname;
-                                            } catch (e) {
+                                            } catch {
                                                 return episode.episode_url;
                                             }
                                         })()}

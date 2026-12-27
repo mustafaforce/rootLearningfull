@@ -63,7 +63,7 @@ const EditPostPage = () => {
         try {
             new URL(value);
             return true;
-        } catch (err) {
+        } catch {
             return false;
         }
     };

@@ -57,7 +57,7 @@ const SearchPage = () => {
             }
             lastUpdatedRef.current = data.timestamp || 0;
             return data;
-        } catch (err) {
+        } catch {
             return null;
         }
     }, [cacheKey, cacheTtlMs, currentUser?.id, typeFromUrl]);
@@ -78,7 +78,7 @@ const SearchPage = () => {
                 hasMore,
                 scrollY: scrollYRef.current
             }));
-        } catch (err) {
+        } catch {
             // Ignore cache write errors (e.g., storage full).
         }
     }, [cacheKey, currentUser?.id, debouncedQuery, hasMore, offset, posts, searchQuery, searchType, selectedCategory]);
@@ -198,11 +198,13 @@ const SearchPage = () => {
             if (requestId !== requestIdRef.current) return;
             setError(err.message);
         } finally {
-            if (requestId !== requestIdRef.current) return;
-            if (append) {
-                setLoadingMore(false);
-            } else {
-                setLoading(false);
+            // Only the latest request may clear the loading state.
+            if (requestId === requestIdRef.current) {
+                if (append) {
+                    setLoadingMore(false);
+                } else {
+                    setLoading(false);
+                }
             }
         }
     }, [debouncedQuery, pageSize, searchType, selectedCategory, token]);

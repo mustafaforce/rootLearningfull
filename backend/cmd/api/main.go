@@ -30,6 +30,10 @@ func main() {
 
 	applyGinMode()
 
+	if err := middleware.ValidateSecret(); err != nil {
+		log.Fatal(err)
+	}
+
 	// Initialize database
 	database.InitDB()
 

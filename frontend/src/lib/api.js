@@ -9,14 +9,13 @@ const handleResponse = async (response) => {
     let data = null;
     if (import.meta.env.DEV) {
         const preview = text ? text.slice(0, 500) : '';
-        // eslint-disable-next-line no-console
         console.debug(`[API] ${response.status} ${response.url}`, preview);
     }
 
     if (text) {
         try {
             data = JSON.parse(text);
-        } catch (err) {
+        } catch {
             const snippet = text.slice(0, 200);
             throw new Error(`Invalid JSON response: ${snippet}`);
         }

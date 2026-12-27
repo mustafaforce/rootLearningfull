@@ -9,7 +9,7 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service  *Service
 	notifier NotificationSender
 }
 

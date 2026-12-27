@@ -42,7 +42,7 @@ const UserProfilePage = () => {
             }
             lastUpdatedRef.current = data.timestamp || 0;
             return data;
-        } catch (err) {
+        } catch {
             return null;
         }
     }, [cacheKey, cacheTtlMs, currentUser?.id]);
@@ -57,7 +57,7 @@ const UserProfilePage = () => {
                 profile,
                 scrollY: scrollYRef.current
             }));
-        } catch (err) {
+        } catch {
             // Ignore cache write errors (e.g., storage full).
         }
     }, [cacheKey, currentUser?.id, profile]);

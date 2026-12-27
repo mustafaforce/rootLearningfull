@@ -49,7 +49,7 @@ const LoginPage = () => {
                 notify('Welcome back!', { type: 'success' });
                 navigate('/');
             }
-        } catch (err) {
+        } catch {
             setFormError('Something went wrong. Please try again.');
             notify('Something went wrong. Please try again.', { type: 'error' });
         } finally {

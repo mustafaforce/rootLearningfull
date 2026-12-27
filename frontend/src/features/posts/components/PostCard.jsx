@@ -53,7 +53,7 @@ const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
                     triggerCelebration();
                 }
             }
-        } catch (err) {
+        } catch {
             // Keep the UI stable if the request fails.
         } finally {
             setIsStarring(false);
@@ -68,7 +68,7 @@ const PostCard = ({ post, onStarToggle, onSaveToggle }) => {
         try {
             setIsSaving(true);
             await onSaveToggle(post.id);
-        } catch (err) {
+        } catch {
             // Keep the UI stable if the request fails.
         } finally {
             setIsSaving(false);

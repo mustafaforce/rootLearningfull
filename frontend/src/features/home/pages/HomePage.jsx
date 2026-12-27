@@ -36,7 +36,7 @@ const HomePage = () => {
         try {
             const stored = JSON.parse(localStorage.getItem(seenKey) || '[]');
             seenIdsRef.current = new Set(Array.isArray(stored) ? stored : []);
-        } catch (err) {
+        } catch {
             seenIdsRef.current = new Set();
         }
     }
@@ -57,7 +57,7 @@ const HomePage = () => {
             }
             lastUpdatedRef.current = data.timestamp || 0;
             return data;
-        } catch (err) {
+        } catch {
             return null;
         }
     }, [cacheKey, cacheTtlMs, currentUser?.id]);
@@ -75,7 +75,7 @@ const HomePage = () => {
                 hasMore,
                 scrollY: scrollYRef.current
             }));
-        } catch (err) {
+        } catch {
             // Ignore cache write errors (e.g., storage full).
         }
     }, [cacheKey, currentUser?.id, hasMore, offset, posts, selectedCategory]);
@@ -354,7 +354,7 @@ const HomePage = () => {
         seenIdsRef.current = nextSeen;
         try {
             localStorage.setItem(seenKey, JSON.stringify(Array.from(nextSeen)));
-        } catch (err) {
+        } catch {
             // Ignore storage errors.
         }
     }, [pageSize, seenKey, visiblePosts]);

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect } from 'react';
 import { api } from '../../../lib/api';
 import Button from '../../../components/ui/Button';
 import { useToast } from '../../../components/ui/ToastProvider';
@@ -71,24 +71,23 @@ const CommentThread = ({ postId, episodeId }) => {
     const [comments, setComments] = useState([]);
     const [newComment, setNewComment] = useState('');
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState('');
     const { notify } = useToast();
     const { user: currentUser, token } = useUser();
 
-    const fetchComments = async () => {
+    const fetchComments = useCallback(async () => {
         try {
             const data = await api.get(`/posts/${postId}/episodes/${episodeId}/comments`, token);
             setComments(data || []);
         } catch (err) {
-            setError(err.message);
+            notify(err.message, { type: 'error' });
         } finally {
             setLoading(false);
         }
-    };
+    }, [postId, episodeId, token, notify]);
 
     useEffect(() => {
         fetchComments();
-    }, [postId, episodeId]);
+    }, [fetchComments]);
 
     const handleCreateComment = async (e) => {
         e.preventDefault();

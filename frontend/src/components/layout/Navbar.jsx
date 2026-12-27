@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Menu, Moon, Search, Sun } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -151,7 +151,7 @@ const Navbar = ({ onMenuClick }) => {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    const fetchUnreadCount = () => {
+    const fetchUnreadCount = useCallback(() => {
         if (!token) {
             setUnreadCount(0);
             return;
@@ -163,7 +163,7 @@ const Navbar = ({ onMenuClick }) => {
             .catch(() => {
                 setUnreadCount(0);
             });
-    };
+    }, [token]);
 
     const fetchNotifications = () => {
         if (!token) {
@@ -189,7 +189,7 @@ const Navbar = ({ onMenuClick }) => {
 
     useEffect(() => {
         fetchUnreadCount();
-    }, [token]);
+    }, [fetchUnreadCount]);
 
     const toggleNotifications = () => {
         const nextOpen = !notificationsOpen;

@@ -24,6 +24,9 @@ export default defineConfig([
     },
     rules: {
       'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      // Existing effects reset state when a prop or route changes. Warn, so new ones are noticed.
+      'react-hooks/set-state-in-effect': 'warn',
+      'react-refresh/only-export-components': ['error', { allowExportNames: ['useToast', 'useUser'] }],
     },
   },
 ])
